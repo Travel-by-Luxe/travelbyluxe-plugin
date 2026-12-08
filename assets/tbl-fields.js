@@ -252,15 +252,42 @@
 	/* ---------------------------------------------------------- budget field
 	   Floor = adults×rate + children×rate, plus every day beyond the included
 	   days at the per-day rates; a dearer country (France, Switzerland) in the
-	   trip raises every rate. The slider's top is the floor × range multiplier. */
+	   trip raises every rate. The slider's top is the floor × range multiplier.
+
+	   Tiers (refFiles/form_intake): five levels sit on the track, each at the
+	   floor plus a per-traveller uplift (TF_TBL.budgetTiers). The value line names
+	   the level the budget reaches; a click on a mark previews that level in the
+	   panel below ("Set my budget here" moves the slider to it); hovering a mark
+	   (pointer devices) shows a card above it. Changing the party keeps the guest
+	   at the same level, at the same place within it. */
+	var TIERS = CFG.budgetTiers || null;
+	var HOVER = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+
 	function initBudget(form, wrap) {
 		var range = wrap.querySelector('.tf-budget-range');
 		if (!range) { return; }
 		var out   = wrap.querySelector('.tf-range-val');
-		var note  = wrap.querySelector('.tf-budget-note');
+		var note  = wrap.querySelector('.tf-budget-note');   // pre-3.0.11 markup
 		var minLn = wrap.querySelector('.tf-budget-min');
 		var scale = wrap.querySelectorAll('.tf-budget-scale span');
 		var cur   = wrap.getAttribute('data-currency') || '';
+		var ui = {
+			level:   wrap.querySelector('.tf-budget-level'),
+			beyond:  wrap.querySelector('.tf-budget-beyond'),
+			marks:   wrap.querySelector('.tf-budget-marks'),
+			card:    wrap.querySelector('.tf-budget-card'),
+			panel:   wrap.querySelector('.tf-budget-panel'),
+			caret:   wrap.querySelector('.tf-budget-caret'),
+			eyebrow: wrap.querySelector('.tf-budget-eyebrow'),
+			name:    wrap.querySelector('.tf-budget-name'),
+			ideas:   wrap.querySelector('.tf-budget-ideas'),
+			set:     wrap.querySelector('.tf-budget-set'),
+			infoBtn: wrap.querySelector('.tf-budget-info-btn'),
+			info:    wrap.querySelector('.tf-budget-info'),
+			how:     wrap.querySelector('.tf-budget-info-how')
+		};
+		var tiered = !!(TIERS && TIERS.sets && TIERS.uplift && ui.marks && ui.panel);
+		var tier = { pos: [], at: [], level: 0, preview: null, hover: null };
 		var rates, countryRates;
 		try { rates = JSON.parse(wrap.getAttribute('data-rates')) || {}; } catch (e) { rates = {}; }
 		try { countryRates = JSON.parse(wrap.getAttribute('data-country-rates')) || {}; } catch (e) { countryRates = {}; }
@@ -310,30 +337,168 @@
 			});
 			return min;
 		}
+		function stepOf() { return parseFloat(range.step) || 1000; }
+
+		/* ---- tiers ---- */
+		// The copy set for the countries in the trip. One country: its own set.
+		// Several: mixed level by level. Position i of a level is the same kind of
+		// idea in every set (a slot: the drive, the flight, the arrival…), so slot i
+		// comes from country i mod n — falling to the next country when that one has
+		// no slot i or repeats a line already shown — up to max_ideas. A level keeps
+		// its name when every country agrees on it, else takes the default name.
+		// No country (or none with a set): the default set.
+		function levels() {
+			var dflt = TIERS.sets['default'] || [];
+			var sets = activeCountries(form, keys.country).map(function (n) { return TIERS.sets[n]; }).filter(Boolean);
+			if (!sets.length) { return dflt; }
+			if (sets.length === 1) { return sets[0]; }
+			var cap = TIERS.max_ideas || 3, n = sets.length;
+			return sets[0].map(function (lv0, k) {
+				var agree = sets.every(function (s) { return s[k] && s[k][0] === lv0[0]; });
+				var slots = Math.max.apply(null, sets.map(function (s) { return s[k] ? s[k][1].length : 0; }));
+				var ideas = [];
+				for (var i = 0; i < slots && ideas.length < cap; i++) {
+					for (var t = 0; t < n; t++) {
+						var s = sets[(i + t) % n][k], idea = s && s[1][i];
+						if (idea && ideas.indexOf(idea) === -1) { ideas.push(idea); break; }
+					}
+				}
+				return [agree ? lv0[0] : (dflt[k] || lv0)[0], ideas];
+			});
+		}
+		// Where each level starts (value) and sits on the track (0–1), for a range.
+		function tiersFor(min, max, a, c) {
+			var span = max - min, step = stepOf(), n = TIERS.uplift.length;
+			var heads = a + (TIERS.child_weight != null ? TIERS.child_weight : 0.6) * c;
+			var gap = TIERS.min_gap != null ? TIERS.min_gap : 0.14;
+			var cap = TIERS.max_pos != null ? TIERS.max_pos : 0.92;
+			var fr = TIERS.uplift.map(function (u) { return span > 0 ? (u * heads) / span : 0; });
+			for (var k = 1; k < n; k++) { fr[k] = Math.max(fr[k], fr[k - 1] + gap); }
+			if (fr[n - 1] > cap) { var top = fr[n - 1]; fr = fr.map(function (x) { return (x * cap) / top; }); }
+			var at = fr.map(function (x) { return Math.min(max, min + Math.ceil((x * span) / step - 1e-9) * step); });
+			return { at: at, pos: at.map(function (v) { return span > 0 ? (v - min) / span : 0; }) };
+		}
+		function levelAt(v, at) {
+			var L = 0;
+			for (var k = 0; k < at.length; k++) { if (v >= at[k]) { L = k; } }
+			return L;
+		}
+		// Same level, same place within it, after the party (and so the range) changes.
+		function remap(v, oldMin, oldMax, oldAt, newMax, newAt) {
+			if (atTop(v, oldMax)) { return newMax; }
+			var L = levelAt(v, oldAt), n = oldAt.length, step = stepOf();
+			var oTop = L < n - 1 ? oldAt[L + 1] : oldMax, nTop = L < n - 1 ? newAt[L + 1] : newMax;
+			var q = oTop > oldAt[L] ? (v - oldAt[L]) / (oTop - oldAt[L]) : 0;
+			var nv = newAt[L] + Math.floor((q * (nTop - newAt[L])) / step + 1e-9) * step;
+			return Math.min(newMax, Math.max(newAt[L], nv));
+		}
+		function trackX(p) { return 'calc(11px + (100% - 22px) * ' + p.toFixed(4) + ')'; }
+		function ideasHtml(list) {
+			return (list || []).map(function (s) { return '<li>' + escHtml(s) + '</li>'; }).join('');
+		}
+		function buildMarks() {
+			var LV = levels();
+			ui.marks.innerHTML = '';
+			LV.forEach(function (lv, k) {
+				var b = document.createElement('button');
+				b.type = 'button';
+				b.className = 'tf-budget-mark';
+				b.setAttribute('data-level', String(k));
+				b.setAttribute('aria-label', t('tierExplore', 'Explore level:') + ' ' + lv[0]);
+				b.innerHTML = '<span class="tf-budget-dot" aria-hidden="true"></span>';
+				b.addEventListener('click', function (e) {
+					e.preventDefault();
+					tier.preview = k;
+					tier.hover = null;
+					renderTiers();
+				});
+				if (HOVER) {
+					b.addEventListener('mouseenter', function () { tier.hover = k; renderCard(); });
+					b.addEventListener('mouseleave', function () { tier.hover = null; renderCard(); });
+				}
+				ui.marks.appendChild(b);
+			});
+		}
+		function renderCard() {
+			if (!ui.card) { return; }
+			var k = tier.hover;
+			if (k == null || !HOVER) { ui.card.hidden = true; return; }
+			var lv = levels()[k];
+			if (!lv) { ui.card.hidden = true; return; }
+			ui.card.innerHTML = '<span class="tf-budget-card-name">' + escHtml(lv[0]) + '</span><ul class="tf-budget-ideas">' + ideasHtml(lv[1]) + '</ul>' +
+				'<span class="tf-budget-card-note">' + escHtml(t('tierCardNote', 'Ideas of what is possible, not a guarantee.')) + '</span>';
+			ui.card.style.left = 'clamp(124px, ' + trackX(tier.pos[k]) + ', calc(100% - 124px))';
+			ui.card.hidden = false;
+		}
+		function renderTiers() {
+			var LV = levels();
+			if (!LV.length) { return; }
+			var v = parseInt(range.value, 10), min = parseInt(range.min, 10), max = parseInt(range.max, 10);
+			var L = tier.level = levelAt(v, tier.at);
+			var P = tier.preview != null ? tier.preview : L;
+			var thumb = max > min ? (v - min) / (max - min) : 0;
+			if (ui.marks.children.length !== LV.length) { buildMarks(); }
+			Array.prototype.forEach.call(ui.marks.children, function (b, k) {
+				b.style.left = trackX(tier.pos[k] || 0);
+				b.setAttribute('aria-label', t('tierExplore', 'Explore level:') + ' ' + LV[k][0]);
+				b.setAttribute('aria-pressed', k === P ? 'true' : 'false');
+				b.classList.toggle('is-reached', k <= L);
+				b.classList.toggle('is-preview', k === P);
+				// Under the thumb a mark would steal the drag — let it through.
+				b.classList.toggle('is-under-thumb', Math.abs((tier.pos[k] || 0) - thumb) < 0.035);
+			});
+			if (ui.level) { ui.level.textContent = LV[L][0]; }
+			if (ui.beyond) { ui.beyond.hidden = !atTop(v, max); }
+			ui.panel.hidden = false;
+			if (ui.caret) { ui.caret.style.left = 'clamp(16px, calc(4px + (100% - 22px) * ' + (tier.pos[P] || 0).toFixed(4) + '), calc(100% - 30px))'; }
+			if (ui.eyebrow) {
+				ui.eyebrow.textContent = P === 0 ? t('tierStart', 'Where every journey starts')
+					: t('tierLevel', 'Level %1$d of %2$d').replace('%1$d', P).replace('%2$d', LV.length - 1);
+			}
+			if (ui.name) { ui.name.textContent = LV[P][0]; }
+			if (ui.ideas) { ui.ideas.innerHTML = ideasHtml(LV[P][1]); }
+			if (ui.set) { ui.set.hidden = P === L; }
+			renderCard();
+		}
+
+		// The top of the track. A floor that is not a multiple of the step (14 days:
+		// €39,600) leaves the slider's last stop just short of max — that is the top too.
+		function atTop(v, max) { return v >= max || max - v < stepOf(); }
 		function render() {
 			var v = parseInt(range.value, 10), max = parseInt(range.max, 10), min = parseInt(range.min, 10);
-			var label = v === max ? money(v) + '+' : money(v);
+			var label = atTop(v, max) ? money(max) + '+' : money(v);
 			if (out) { out.textContent = label; }
 			if (hidden.label) { hidden.label.value = label; }
 			if (hidden.min) { hidden.min.value = String(min); }
 			if (hidden.atMin) { hidden.atMin.value = v === min ? 'yes' : 'no'; }
+			if (tiered) { renderTiers(); }
 		}
 		function update() {
 			var a = count(keys.adults, 2), c = count(keys.children, 0), d = count(keys.days, included);
 			var min = floor(a.value, c.value, d.value);
 			var max = min * mult;
 			var prev = parseInt(range.value, 10);
+			var oldMin = parseInt(range.min, 10), oldMax = parseInt(range.max, 10), oldAt = tier.at;
+			var next = tiered ? tiersFor(min, max, a.value, c.value) : null;
+			var v = min;
+			if (touched && !isNaN(prev)) {
+				v = (next && oldAt.length) ? remap(prev, oldMin, oldMax, oldAt, max, next.at) : Math.min(Math.max(prev, min), max);
+			}
 			range.min = String(min);
 			range.max = String(max);
-			range.value = String((touched && !isNaN(prev)) ? Math.min(Math.max(prev, min), max) : min);
+			range.value = String(v);
 			range.setAttribute('data-max-label', money(max) + '+');
+			if (next) { tier.at = next.at; tier.pos = next.pos; }
 			if (scale.length === 3) {
 				scale[0].textContent = moneyShort(min);
 				scale[1].textContent = moneyShort(min + (max - min) / 2);
 				scale[2].textContent = moneyShort(max) + '+';
 			}
 			if (note) { note.textContent = t('budgetNote', 'Total trip investment based on') + ' ' + partyLabel(a, c) + ' ' + t('over', 'over') + ' ' + daysLabel(d.value); }
-			if (minLn) { minLn.textContent = t('minimum', 'Minimum') + ' ' + money(min); }
+			if (minLn) {
+				minLn.textContent = tiered ? t('minNote', 'The minimum for your party and trip length is') + ' ' + money(min) + '.'
+					: t('minimum', 'Minimum') + ' ' + money(min);
+			}
 			render();
 		}
 
@@ -341,9 +506,38 @@
 			var el = byKey(form, k);
 			if (el) { el.addEventListener('input', update); }
 		});
-		form.addEventListener('tf:countries', update);
+		form.addEventListener('tf:countries', function () { if (tiered) { buildMarks(); tier.preview = null; } update(); });
 		form.addEventListener('tf:step', update);
-		range.addEventListener('input', function () { touched = true; render(); });
+		range.addEventListener('input', function () { touched = true; tier.preview = null; render(); });
+
+		if (tiered) {
+			if (ui.set) {
+				ui.set.addEventListener('click', function (e) {
+					e.preventDefault();
+					var P = tier.preview;
+					if (P == null || tier.at[P] == null) { return; }
+					range.value = String(tier.at[P]);
+					// Same path as a drag: form.js readout, touched flag, preview cleared.
+					range.dispatchEvent(new Event('input', { bubbles: true }));
+					range.dispatchEvent(new Event('change', { bubbles: true }));
+				});
+			}
+			if (ui.infoBtn && ui.info) {
+				if (HOVER && ui.how && ui.how.getAttribute('data-hover')) { ui.how.textContent = ui.how.getAttribute('data-hover'); }
+				var pinned = false;
+				var showInfo = function (on) {
+					ui.info.hidden = !on;
+					ui.infoBtn.setAttribute('aria-expanded', on ? 'true' : 'false');
+				};
+				ui.infoBtn.addEventListener('click', function (e) { e.preventDefault(); pinned = !pinned; showInfo(pinned); });
+				if (HOVER) {
+					ui.infoBtn.addEventListener('mouseenter', function () { showInfo(true); });
+					ui.infoBtn.addEventListener('mouseleave', function () { showInfo(pinned); });
+				}
+			}
+			wrap.classList.add('tf-budget--tiers');
+			buildMarks();
+		}
 		update();
 	}
 

@@ -96,6 +96,33 @@
 /* Budget */
 .tf-form.tbl-lux .tf-budget-note { font-size: 13px; color: rgba(255,255,255,.7); margin: -2px 0 4px; }
 .tf-form.tbl-lux .tf-budget-min { font-size: 12px; color: rgba(255,255,255,.75); font-weight: 500; margin-top: 4px; }
+/* Tiered slider (refFiles/form_intake) */
+.tf-form.tbl-lux .tf-budget--tiers .tf-budget-min { display: inline; font-size: inherit; color: inherit; font-weight: inherit; margin: 0; }
+.tf-form.tbl-lux .tf-budget > .tf-label { font-size: 14px; color: #E4ECEA; }
+.tf-form.tbl-lux .tf-budget-title { font-family: var(--tbl-serif); font-size: 24px; color: var(--tbl-white); }
+.tf-form.tbl-lux .tf-budget-info-btn { color: var(--tbl-gold-light); }
+.tf-form.tbl-lux .tf-budget-info { background: rgba(255,255,255,.1); color: #E4ECEA; }
+.tf-form.tbl-lux .tf-budget-readout .tf-range-val { color: var(--tbl-gold-light); }
+.tf-form.tbl-lux .tf-budget-level { color: var(--tbl-white); }
+.tf-form.tbl-lux .tf-budget-beyond { color: var(--tbl-gold-light); }
+.tf-form.tbl-lux .tf-budget-track .tf-range { margin: 0; }
+.tf-form.tbl-lux .tf-budget-mark { color: var(--tbl-gold); }
+.tf-form.tbl-lux .tf-budget-mark:not(.is-reached) .tf-budget-dot { border-color: var(--tbl-gold-light); background: #fff; }
+.tf-form.tbl-lux .tf-budget-card { background: #F7F5EF; color: #0A1E1F; box-shadow: 0 12px 32px rgba(0,0,0,.35); }
+.tf-form.tbl-lux .tf-budget-card-name { font-family: var(--tbl-serif); color: #123536; }
+.tf-form.tbl-lux .tf-budget-card .tf-budget-ideas li { color: #33494A; }
+.tf-form.tbl-lux .tf-budget-card .tf-budget-ideas li::before { background: var(--tbl-gold); }
+.tf-form.tbl-lux .tf-budget-card-note { color: #5A6B6B; opacity: 1; }
+.tf-form.tbl-lux .tf-budget-panel { min-height: 250px; box-sizing: border-box; background: #2B4E4F; border-color: var(--tbl-gold); color: var(--tbl-white); }
+.tf-form.tbl-lux .tf-budget-caret { background: #2B4E4F; border-color: var(--tbl-gold); }
+.tf-form.tbl-lux .tf-budget-eyebrow { color: var(--tbl-gold-light); }
+.tf-form.tbl-lux .tf-budget-name { font-family: var(--tbl-serif); }
+.tf-form.tbl-lux .tf-budget-panel .tf-budget-ideas li { color: #E4ECEA; }
+.tf-form.tbl-lux .tf-budget-panel .tf-budget-ideas li::before { background: var(--tbl-gold-light); }
+.tf-form.tbl-lux .tf-budget-set { border-color: var(--tbl-gold-light); color: var(--tbl-gold-light); }
+.tf-form.tbl-lux .tf-budget-set:hover { background: rgba(196,167,97,.12); }
+.tf-form.tbl-lux .tf-budget-fine { border-top-color: rgba(255,255,255,.18); color: rgba(255,255,255,.8); }
+@media (max-width: 600px) { .tf-form.tbl-lux .tf-budget-panel { min-height: 300px; } }
 
 /* Choice groups: list (base), pills, cards */
 .tf-form.tbl-lux .tf-options { gap: 6px; }

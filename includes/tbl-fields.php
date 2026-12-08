@@ -166,6 +166,113 @@ function tbl_budget_defaults() {
 	) );
 }
 
+/**
+ * Budget tiers — the five "how extraordinary" levels marked on the budget slider
+ * (design: TBL-SEO/refFiles/form_intake, Dec 2026).
+ *
+ * `uplift` is what each level adds per traveller above the party's floor (a child
+ * counts as `child_weight` of an adult); the front end keeps the marks at least
+ * `min_gap` of the track apart and inside the first `max_pos` of it. `sets` holds
+ * the copy: one set per country (keys match tbl_destinations()), and `default`
+ * for a trip with no country yet or one with no set of its own. Each level is
+ * [ name, [ idea, idea, … ] ].
+ *
+ * Within a level, position i is the same kind of idea in every set — a slot:
+ * level 1 is [ the room, the indulgence ], level 2 [ the drive, the view from
+ * above, the arrival ], level 3 [ the dinner, the door opened ], level 4 [ the
+ * house, the chef, the transport ]. Keep new copy in its slot.
+ *
+ * A trip with several countries mixes their sets level by level: slot i comes
+ * from country i mod n (catalogue order), the next country when that one repeats
+ * a line already shown, up to `max_ideas`. A level keeps its name when every
+ * country agrees on it, else takes the `default` name ("Make Italy your own" →
+ * "Make it your own").
+ *
+ * Copy rules (BRAND_MANIFEST §5–6): no supplier names, after-hours access
+ * qualified "based on availability", American spelling.
+ */
+function tbl_budget_tiers() {
+	return apply_filters( 'travelbyluxe/budget_tiers', array(
+		'uplift'       => array( 0, 2500, 6000, 11000, 16000 ),
+		'child_weight' => 0.6,
+		'min_gap'      => 0.14,
+		'max_pos'      => 0.92,
+		'max_ideas'    => 3,
+		'sets'         => array(
+			'default' => array(
+				array( 'Private touring, beautifully done', array( 'Your own guide and your own driver, throughout.', 'Hotels chosen for you, every detail confirmed.' ) ),
+				array( 'A step up', array( 'Wake to the view from your own balcony suite.', 'Trade the boat day for a private yacht.' ) ),
+				array( 'Signature experiences', array( 'Take the wheel of a supercar on the open road.', 'Rise over the countryside by balloon at dawn.', 'Skip the road. Arrive by helicopter.' ) ),
+				array( "Money-can't-buy access", array( 'Dinner in a private family home few visitors ever see.', 'Landmarks and galleries opened for you alone.' ) ),
+				array( 'Make it your own', array( 'A villa or a castle that is yours for the stay.', 'A Michelin-starred chef, cooking in your kitchen.', 'City to city by private jet.' ) ),
+			),
+			'Italy'   => array(
+				array( 'Private touring, beautifully done', array( 'Your own guide and your own driver, throughout.', 'Hotels chosen for you, every detail confirmed.' ) ),
+				array( 'A step up', array( 'Wake to the sea from your own balcony suite.', 'Trade the boat day for a private yacht.' ) ),
+				array( 'Signature experiences', array( 'Take the wheel of a supercar through the Tuscan hills.', 'Rise over Tuscany by balloon at dawn.', 'Skip the road. Arrive by helicopter.' ) ),
+				array( "Money-can't-buy access", array( 'Dinner with a noble family, above the rooftops of Rome.', 'The Vatican or the Accademia, opened for you alone.' ) ),
+				array( 'Make Italy your own', array( 'A villa or a castle that is yours for the stay.', 'A Michelin-starred chef, cooking in your kitchen.', 'City to city by private jet.' ) ),
+			),
+			'France' => array(
+				array( 'Private touring, beautifully done', array( 'Your own guide and your own driver, throughout.', 'Hotels chosen for you, every detail confirmed.' ) ),
+				array( 'A step up', array( 'Wake to the Eiffel Tower from your own suite.', 'A private cellar tasting in Bordeaux or Champagne.' ) ),
+				array( 'Signature experiences', array( 'Take the wheel of a supercar along the Riviera.', 'Rise over the Loire châteaux by balloon at dawn.', 'Skip the road. Arrive by helicopter.' ) ),
+				array( "Money-can't-buy access", array( 'Dinner at a family château few visitors ever see.', 'Behind closed doors at a Paris couture atelier.' ) ),
+				array( 'Make France your own', array( 'A château in the vineyards, yours for the stay.', 'A Michelin-starred chef, cooking in your kitchen.', 'The Riviera from your own crewed yacht.' ) ),
+			),
+			'Greece' => array(
+				array( 'Private touring, beautifully done', array( 'Your own guide and your own driver, throughout.', 'Hotels chosen for you, every detail confirmed.' ) ),
+				array( 'A step up', array( 'Wake to the caldera from your own Santorini suite.', 'Trade the ferry for a private yacht.' ) ),
+				array( 'Signature experiences', array( 'Sail the Cyclades on a private catamaran.', 'A sunset dinner set on a quiet beach.', 'Skip the ferry. Arrive by helicopter.' ) ),
+				array( "Money-can't-buy access", array( 'Dinner with a family in their island home.', 'Ancient sites at quiet hours, based on availability.' ) ),
+				array( 'Make Greece your own', array( 'An island villa, staffed and yours alone.', 'A Michelin-starred chef, cooking in your kitchen.', 'A crewed yacht through the islands for the week.' ) ),
+			),
+			'Croatia' => array(
+				array( 'Private touring, beautifully done', array( 'Your own guide and your own driver, throughout.', 'Hotels chosen for you, every detail confirmed.' ) ),
+				array( 'A step up', array( 'Wake to the Adriatic from your own sea-view suite.', 'Trade the ferry for a private boat.' ) ),
+				array( 'Signature experiences', array( 'Sail the Dalmatian islands on a private yacht.', 'Hunt for truffles in the hills of Istria.', 'Skip the ferry. Arrive by helicopter.' ) ),
+				array( "Money-can't-buy access", array( 'Lunch with a winemaking family on their island estate.', 'A stone palace opened by the family who lives there.' ) ),
+				array( 'Make Croatia your own', array( 'A villa on the coast, staffed and yours alone.', 'A Michelin-starred chef, cooking in your kitchen.', 'A crewed yacht along the coast for the week.' ) ),
+			),
+			'Spain & Portugal' => array(
+				array( 'Private touring, beautifully done', array( 'Your own guide and your own driver, throughout.', 'Hotels chosen for you, every detail confirmed.' ) ),
+				array( 'A step up', array( 'Wake to the Alhambra from your own terrace suite.', 'A private cellar tasting in the Douro or Rioja.' ) ),
+				array( 'Signature experiences', array( 'Take the wheel of a supercar on the Andalusian coast.', 'Up the Douro by private boat, lunch on board.', 'Skip the road. Arrive by helicopter.' ) ),
+				array( "Money-can't-buy access", array( 'A private flamenco performance, staged for you alone.', 'Dinner at a family estate few visitors ever see.' ) ),
+				array( 'Make it your own', array( 'A quinta in the Douro, staffed and yours alone.', 'A Michelin-starred chef, cooking in your kitchen.', 'City to city by private jet.' ) ),
+			),
+			'UK' => array(
+				array( 'Private touring, beautifully done', array( 'Your own guide and your own driver, throughout.', 'Hotels chosen for you, every detail confirmed.' ) ),
+				array( 'A step up', array( 'Wake to the London skyline from your own suite.', 'A private whisky tasting in the Highlands.' ) ),
+				array( 'Signature experiences', array( 'A classic car and the lanes of the Cotswolds.', 'A morning of falconry on a country estate.', 'Over the Highlands by helicopter.' ) ),
+				array( "Money-can't-buy access", array( 'Dinner in a stately home, hosted by the family.', 'A London gallery after hours, based on availability.' ) ),
+				array( 'Make the UK your own', array( 'A Scottish castle, staffed and yours alone.', 'A Michelin-starred chef, cooking in your kitchen.', 'City to city by private jet.' ) ),
+			),
+			'Ireland' => array(
+				array( 'Private touring, beautifully done', array( 'Your own guide and your own driver, throughout.', 'Hotels chosen for you, every detail confirmed.' ) ),
+				array( 'A step up', array( 'Wake in a castle, in a suite of your own.', 'A private whiskey tasting, poured for you alone.' ) ),
+				array( 'Signature experiences', array( 'A round on a links course above the Atlantic.', 'A morning of falconry on a castle estate.', 'Over the Cliffs of Moher by helicopter.' ) ),
+				array( "Money-can't-buy access", array( 'Dinner in a country house, hosted by the family.', 'The Book of Kells after hours, based on availability.' ) ),
+				array( 'Make Ireland your own', array( 'A castle, staffed and yours alone for the stay.', 'A Michelin-starred chef, cooking in your kitchen.', 'Coast to coast by private helicopter.' ) ),
+			),
+			'Switzerland' => array(
+				array( 'Private touring, beautifully done', array( 'Your own guide and your own driver, throughout.', 'Hotels chosen for you, every detail confirmed.' ) ),
+				array( 'A step up', array( 'Wake to the Matterhorn from your own suite.', 'A private fondue and wine evening in a mountain chalet.' ) ),
+				array( 'Signature experiences', array( 'Take the wheel of a supercar over the Alpine passes.', 'Rise over the lakes by balloon at dawn.', 'By helicopter to a glacier, lunch above the clouds.' ) ),
+				array( "Money-can't-buy access", array( 'Behind closed doors at a Swiss watchmaking atelier.', 'Dinner in a family chalet few visitors ever see.' ) ),
+				array( 'Make Switzerland your own', array( 'An Alpine chalet, staffed and yours alone.', 'A Michelin-starred chef, cooking in your kitchen.', 'City to city by private jet.' ) ),
+			),
+			'Morocco' => array(
+				array( 'Private touring, beautifully done', array( 'Your own guide and your own driver, throughout.', 'Hotels chosen for you, every detail confirmed.' ) ),
+				array( 'A step up', array( 'A riad suite in the heart of the medina.', 'A private hammam ritual, just for your party.' ) ),
+				array( 'Signature experiences', array( 'A night in a private desert camp under the stars.', 'Rise over the Atlas by balloon at dawn.', 'Dinner in the dunes, set for your party alone.' ) ),
+				array( "Money-can't-buy access", array( 'Dinner in a family riad few visitors ever see.', 'Behind closed doors at a Fes artisan workshop.' ) ),
+				array( 'Make Morocco your own', array( 'A riad or a kasbah, staffed and yours alone.', 'Your own camp in the Sahara, staffed for your party.', 'City to city by private jet.' ) ),
+			),
+		),
+	) );
+}
+
 /** "France: 10000, 6000, 1400, 1000" per line → [ France => { adult, child, adult_day, child_day } ]. */
 function tbl_parse_country_rates( $text ) {
 	$out = array();

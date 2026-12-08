@@ -3,7 +3,7 @@
  * Plugin Name:       Travel by Luxe
  * Plugin URI:        https://github.com/terrific-digital/travelbyluxe-plugin
  * Description:       Travel by Luxe site toolkit: TBL Forms (drag-and-drop regular + multi-step forms with dataLayer events, submissions and lead routing to the leads app), FAQ lists, code snippets, Calendly and link tracking. Fork of the Travel by Luxe plugin, merged with TBL Lead Routing.
- * Version:           3.0.9
+ * Version:           3.0.10
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Author:            Travel by Luxe for Travel by Luxe
@@ -14,7 +14,7 @@
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'TD_VERSION', '3.0.9' );
+define( 'TD_VERSION', '3.0.10' );
 define( 'TD_MENU', 'travelbyluxe' );      // top-level admin menu slug
 
 // TBL Forms feature constants (kept stable for back-compat with existing forms/data).
@@ -421,10 +421,17 @@ function tf_recaptcha_threshold() {
  * and scores at/above the threshold. Fails OPEN on transport/parse errors (a
  * Google outage shouldn't block real leads); fails CLOSED on a definitive
  * low score or success:false.
+ *
+ * What Google answered is kept for the request (tf_recaptcha_last_result()) so the
+ * submission can store its score — the only way to tell, per lead, whether a spam
+ * lead slipped past reCAPTCHA or never met it.
  */
 function tf_recaptcha_verify( $token ) {
 	$secret = tf_recaptcha_secret_key();
-	if ( ! $secret || ! $token ) { return false; }
+	if ( ! $secret || ! $token ) {
+		tf_recaptcha_last_result( array( 'outcome' => 'no_token' ) );
+		return false;
+	}
 	$res = wp_remote_post( 'https://www.google.com/recaptcha/api/siteverify', array(
 		'timeout' => 5,
 		'body'    => array(
@@ -433,12 +440,36 @@ function tf_recaptcha_verify( $token ) {
 			'remoteip' => tf_client_ip(),
 		),
 	) );
-	if ( is_wp_error( $res ) ) { return true; } // fail open: don't lose leads on an outage
+	if ( is_wp_error( $res ) ) { // fail open: don't lose leads on an outage
+		tf_recaptcha_last_result( array( 'outcome' => 'error_passed', 'error' => $res->get_error_message() ) );
+		return true;
+	}
 	$body = json_decode( wp_remote_retrieve_body( $res ), true );
-	if ( ! is_array( $body ) ) { return true; }
-	if ( empty( $body['success'] ) ) { return false; }
-	$score = isset( $body['score'] ) ? (float) $body['score'] : 0.0;
-	return $score >= tf_recaptcha_threshold();
+	if ( ! is_array( $body ) ) {
+		tf_recaptcha_last_result( array( 'outcome' => 'error_passed', 'error' => 'unreadable response' ) );
+		return true;
+	}
+	$result = array(
+		'score'     => isset( $body['score'] ) ? (float) $body['score'] : null,
+		'threshold' => tf_recaptcha_threshold(),
+		'action'    => isset( $body['action'] ) ? (string) $body['action'] : '',
+		'hostname'  => isset( $body['hostname'] ) ? (string) $body['hostname'] : '',
+	);
+	if ( empty( $body['success'] ) ) {
+		$codes = isset( $body['error-codes'] ) ? (array) $body['error-codes'] : array();
+		tf_recaptcha_last_result( $result + array( 'outcome' => 'invalid', 'error' => implode( ', ', $codes ) ) );
+		return false;
+	}
+	$pass = (float) $result['score'] >= tf_recaptcha_threshold();
+	tf_recaptcha_last_result( $result + array( 'outcome' => $pass ? 'passed' : 'low_score' ) );
+	return $pass;
+}
+
+/** Get (no argument) or set the reCAPTCHA result of the current request. */
+function tf_recaptcha_last_result( $set = null ) {
+	static $last = null;
+	if ( null !== $set ) { $last = $set; }
+	return $last;
 }
 
 /**
