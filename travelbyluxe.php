@@ -1,20 +1,20 @@
 <?php
 /**
  * Plugin Name:       Travel by Luxe
- * Plugin URI:        https://github.com/terrific-digital/travelbyluxe-plugin
+ * Plugin URI:        https://github.com/Travel-by-Luxe/travelbyluxe-plugin
  * Description:       Travel by Luxe site toolkit: TBL Forms (drag-and-drop regular + multi-step forms with dataLayer events, submissions and lead routing to the leads app), FAQ lists, code snippets, Calendly and link tracking. Fork of the Travel by Luxe plugin, merged with TBL Lead Routing.
- * Version:           3.0.10
+ * Version:           3.0.12
  * Requires at least: 6.5
  * Requires PHP:      7.4
  * Author:            Travel by Luxe for Travel by Luxe
  * License:           GPL-2.0+
  * Text Domain:       travelbyluxe
- * Update URI:        https://github.com/terrific-digital/travelbyluxe-plugin
+ * Update URI:        https://github.com/Travel-by-Luxe/travelbyluxe-plugin
  */
 
 if ( ! defined( 'ABSPATH' ) ) { exit; }
 
-define( 'TD_VERSION', '3.0.10' );
+define( 'TD_VERSION', '3.0.12' );
 define( 'TD_MENU', 'travelbyluxe' );      // top-level admin menu slug
 
 // TBL Forms feature constants (kept stable for back-compat with existing forms/data).
@@ -64,7 +64,7 @@ require_once TF_DIR . 'includes/lead-routing/class-tbl-lr-rest.php';
 require_once TF_DIR . 'includes/lead-routing/class-tbl-lr-lead-links.php';
 
 /**
- * Auto-update from the public GitHub repo terrific-digital/travelbyluxe-plugin.
+ * Auto-update from the public GitHub repo Travel-by-Luxe/travelbyluxe-plugin.
  *
  * (Forked from terrific-digital/wordpress-plugin at v2.51.0; the TD_ / TF_ symbols,
  * hooks, CPTs, tables and options are kept on purpose — the lead-routing module and
@@ -86,7 +86,7 @@ require_once TF_DIR . 'includes/lead-routing/class-tbl-lr-lead-links.php';
  */
 require_once TF_DIR . 'vendor/plugin-update-checker/plugin-update-checker.php';
 $td_updater = YahnisElsts\PluginUpdateChecker\v5\PucFactory::buildUpdateChecker(
-	'https://github.com/terrific-digital/travelbyluxe-plugin/',
+	'https://github.com/Travel-by-Luxe/travelbyluxe-plugin/',
 	__FILE__,
 	'travelbyluxe'
 );

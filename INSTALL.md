@@ -3,7 +3,7 @@
 ## Install on a WordPress site
 
 1. Download `travelbyluxe.zip` from the
-   [Releases page](https://github.com/terrific-digital/travelbyluxe-plugin/releases).
+   [Releases page](https://github.com/Travel-by-Luxe/travelbyluxe-plugin/releases).
 2. **Plugins → Add New → Upload Plugin → Activate.**
 3. If **Terrific Digital** or **TBL Lead Routing** are active on the site, deactivate them
    (this plugin replaces both; forms, submissions, settings and routing options are kept

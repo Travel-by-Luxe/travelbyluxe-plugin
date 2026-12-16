@@ -11,7 +11,7 @@ dependency between the two.
 
 ## Install
 
-Upload `travelbyluxe.zip` from the [latest release](https://github.com/terrific-digital/travelbyluxe-plugin/releases/latest)
+Upload `travelbyluxe.zip` from the [latest release](https://github.com/Travel-by-Luxe/travelbyluxe-plugin/releases/latest)
 in **Plugins → Add New → Upload Plugin**, then activate. Updates arrive through the normal
 WordPress "Update available" flow (the plugin checks this repo's releases; no token needed).
 
