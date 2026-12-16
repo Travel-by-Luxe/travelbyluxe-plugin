@@ -88,15 +88,15 @@ textarea.tf-input { resize: vertical; }
 .tf-budget-marks { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 .tf-budget-mark { position: absolute; top: 0; width: 44px; height: 44px; margin-left: -22px; padding: 0; background: none; border: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; pointer-events: auto; }
 .tf-budget-info-btn, .tf-budget-mark { -webkit-tap-highlight-color: transparent; }
+/* Themes paint [type=button]:hover/:focus (Hello: a pink block) — keep these two bare. */
+.tf-form .tf-budget .tf-budget-info-btn, .tf-form .tf-budget .tf-budget-info-btn:hover, .tf-form .tf-budget .tf-budget-info-btn:focus,
+.tf-form .tf-budget .tf-budget-mark, .tf-form .tf-budget .tf-budget-mark:hover, .tf-form .tf-budget .tf-budget-mark:focus { background: none; border: 0; box-shadow: none; }
 .tf-budget-mark.is-under-thumb { pointer-events: none; }
 .tf-budget-mark.is-under-thumb .tf-budget-dot { opacity: 0; }
 .tf-budget-dot { display: block; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; border: 2px solid currentColor; background: #fff; transition: width .15s, height .15s; }
 .tf-budget-mark.is-reached .tf-budget-dot { background: currentColor; border-color: #fff; }
-.tf-budget-mark.is-preview .tf-budget-dot { width: 20px; height: 20px; }
+.tf-budget-mark.is-current .tf-budget-dot { width: 20px; height: 20px; }
 .tf-budget-mark:focus-visible { outline: 2px solid currentColor; outline-offset: -6px; border-radius: 50%; }
-.tf-budget-card { position: absolute; bottom: 42px; transform: translateX(-50%); width: 248px; box-sizing: border-box; padding: 14px 16px; border-radius: 12px; background: #fff; box-shadow: 0 12px 32px rgba(0,0,0,.25); display: flex; flex-direction: column; gap: 8px; z-index: 5; pointer-events: none; }
-.tf-budget-card-name { font-size: 18px; line-height: 1.2; }
-.tf-budget-card-note { font-size: 11px; opacity: .75; }
 .tf-budget-panel { position: relative; margin-top: 12px; padding: 18px 16px 16px; border: 1px solid currentColor; border-radius: 12px; display: flex; flex-direction: column; gap: 10px; }
 .tf-budget-caret { position: absolute; top: -8px; width: 14px; height: 14px; box-sizing: border-box; background: inherit; border-left: 1px solid currentColor; border-top: 1px solid currentColor; transform: rotate(45deg); }
 .tf-budget-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
@@ -104,9 +104,7 @@ textarea.tf-input { resize: vertical; }
 .tf-budget-ideas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .tf-budget-ideas li { position: relative; padding-left: 16px; font-size: 15px; line-height: 1.45; }
 .tf-budget-ideas li::before { content: ""; position: absolute; left: 0; top: .6em; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.tf-budget-card .tf-budget-ideas li { font-size: 13px; }
-.tf-budget-set { align-self: flex-start; min-height: 44px; padding: 0 18px; margin-top: 4px; background: none; border: 1px solid currentColor; border-radius: 999px; color: inherit; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
-.tf-budget-set[hidden], .tf-budget-panel[hidden], .tf-budget-card[hidden], .tf-budget-info[hidden], .tf-budget-beyond[hidden] { display: none; }
+.tf-budget-panel[hidden], .tf-budget-info[hidden], .tf-budget-beyond[hidden] { display: none; }
 .tf-budget-fine { margin: 4px 0 0; padding-top: 12px; border-top: 1px solid rgba(0,0,0,.15); font-size: 12px; line-height: 1.45; }
 
 /* Honeypot: hidden from humans, off-screen (not display:none, so bots still fill it) */

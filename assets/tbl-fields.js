@@ -256,9 +256,8 @@
 
 	   Tiers (refFiles/form_intake): five levels sit on the track, each at the
 	   floor plus a per-traveller uplift (TF_TBL.budgetTiers). The value line names
-	   the level the budget reaches; a click on a mark previews that level in the
-	   panel below ("Set my budget here" moves the slider to it); hovering a mark
-	   (pointer devices) shows a card above it. Changing the party keeps the guest
+	   the level the budget reaches, and the panel below shows its ideas; a click on
+	   a mark moves the slider to the start of that level. Changing the party keeps the guest
 	   at the same level, at the same place within it. */
 	var TIERS = CFG.budgetTiers || null;
 	var HOVER = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
@@ -275,19 +274,17 @@
 			level:   wrap.querySelector('.tf-budget-level'),
 			beyond:  wrap.querySelector('.tf-budget-beyond'),
 			marks:   wrap.querySelector('.tf-budget-marks'),
-			card:    wrap.querySelector('.tf-budget-card'),
 			panel:   wrap.querySelector('.tf-budget-panel'),
 			caret:   wrap.querySelector('.tf-budget-caret'),
 			eyebrow: wrap.querySelector('.tf-budget-eyebrow'),
 			name:    wrap.querySelector('.tf-budget-name'),
 			ideas:   wrap.querySelector('.tf-budget-ideas'),
-			set:     wrap.querySelector('.tf-budget-set'),
 			infoBtn: wrap.querySelector('.tf-budget-info-btn'),
 			info:    wrap.querySelector('.tf-budget-info'),
 			how:     wrap.querySelector('.tf-budget-info-how')
 		};
 		var tiered = !!(TIERS && TIERS.sets && TIERS.uplift && ui.marks && ui.panel);
-		var tier = { pos: [], at: [], level: 0, preview: null, hover: null };
+		var tier = { pos: [], at: [], level: 0 };
 		var rates, countryRates;
 		try { rates = JSON.parse(wrap.getAttribute('data-rates')) || {}; } catch (e) { rates = {}; }
 		try { countryRates = JSON.parse(wrap.getAttribute('data-country-rates')) || {}; } catch (e) { countryRates = {}; }
@@ -404,61 +401,45 @@
 				b.type = 'button';
 				b.className = 'tf-budget-mark';
 				b.setAttribute('data-level', String(k));
-				b.setAttribute('aria-label', t('tierExplore', 'Explore level:') + ' ' + lv[0]);
+				b.setAttribute('aria-label', t('tierExplore', 'Choose level:') + ' ' + lv[0]);
 				b.innerHTML = '<span class="tf-budget-dot" aria-hidden="true"></span>';
 				b.addEventListener('click', function (e) {
 					e.preventDefault();
-					tier.preview = k;
-					tier.hover = null;
-					renderTiers();
+					if (tier.at[k] == null) { return; }
+					range.value = String(tier.at[k]);
+					// Same path as a drag: form.js readout, touched flag, re-render.
+					range.dispatchEvent(new Event('input', { bubbles: true }));
+					range.dispatchEvent(new Event('change', { bubbles: true }));
 				});
-				if (HOVER) {
-					b.addEventListener('mouseenter', function () { tier.hover = k; renderCard(); });
-					b.addEventListener('mouseleave', function () { tier.hover = null; renderCard(); });
-				}
 				ui.marks.appendChild(b);
 			});
-		}
-		function renderCard() {
-			if (!ui.card) { return; }
-			var k = tier.hover;
-			if (k == null || !HOVER) { ui.card.hidden = true; return; }
-			var lv = levels()[k];
-			if (!lv) { ui.card.hidden = true; return; }
-			ui.card.innerHTML = '<span class="tf-budget-card-name">' + escHtml(lv[0]) + '</span><ul class="tf-budget-ideas">' + ideasHtml(lv[1]) + '</ul>' +
-				'<span class="tf-budget-card-note">' + escHtml(t('tierCardNote', 'Ideas of what is possible, not a guarantee.')) + '</span>';
-			ui.card.style.left = 'clamp(124px, ' + trackX(tier.pos[k]) + ', calc(100% - 124px))';
-			ui.card.hidden = false;
 		}
 		function renderTiers() {
 			var LV = levels();
 			if (!LV.length) { return; }
 			var v = parseInt(range.value, 10), min = parseInt(range.min, 10), max = parseInt(range.max, 10);
 			var L = tier.level = levelAt(v, tier.at);
-			var P = tier.preview != null ? tier.preview : L;
 			var thumb = max > min ? (v - min) / (max - min) : 0;
 			if (ui.marks.children.length !== LV.length) { buildMarks(); }
 			Array.prototype.forEach.call(ui.marks.children, function (b, k) {
 				b.style.left = trackX(tier.pos[k] || 0);
-				b.setAttribute('aria-label', t('tierExplore', 'Explore level:') + ' ' + LV[k][0]);
-				b.setAttribute('aria-pressed', k === P ? 'true' : 'false');
+				b.setAttribute('aria-label', t('tierExplore', 'Choose level:') + ' ' + LV[k][0]);
+				b.setAttribute('aria-pressed', k === L ? 'true' : 'false');
 				b.classList.toggle('is-reached', k <= L);
-				b.classList.toggle('is-preview', k === P);
+				b.classList.toggle('is-current', k === L);
 				// Under the thumb a mark would steal the drag — let it through.
 				b.classList.toggle('is-under-thumb', Math.abs((tier.pos[k] || 0) - thumb) < 0.035);
 			});
 			if (ui.level) { ui.level.textContent = LV[L][0]; }
 			if (ui.beyond) { ui.beyond.hidden = !atTop(v, max); }
 			ui.panel.hidden = false;
-			if (ui.caret) { ui.caret.style.left = 'clamp(16px, calc(4px + (100% - 22px) * ' + (tier.pos[P] || 0).toFixed(4) + '), calc(100% - 30px))'; }
+			if (ui.caret) { ui.caret.style.left = 'clamp(16px, calc(4px + (100% - 22px) * ' + (tier.pos[L] || 0).toFixed(4) + '), calc(100% - 30px))'; }
 			if (ui.eyebrow) {
-				ui.eyebrow.textContent = P === 0 ? t('tierStart', 'Where every journey starts')
-					: t('tierLevel', 'Level %1$d of %2$d').replace('%1$d', P).replace('%2$d', LV.length - 1);
+				ui.eyebrow.textContent = L === 0 ? t('tierStart', 'Where every journey starts')
+					: t('tierLevel', 'Level %1$d of %2$d').replace('%1$d', L).replace('%2$d', LV.length - 1);
 			}
-			if (ui.name) { ui.name.textContent = LV[P][0]; }
-			if (ui.ideas) { ui.ideas.innerHTML = ideasHtml(LV[P][1]); }
-			if (ui.set) { ui.set.hidden = P === L; }
-			renderCard();
+			if (ui.name) { ui.name.textContent = LV[L][0]; }
+			if (ui.ideas) { ui.ideas.innerHTML = ideasHtml(LV[L][1]); }
 		}
 
 		// The top of the track. A floor that is not a multiple of the step (14 days:
@@ -506,22 +487,11 @@
 			var el = byKey(form, k);
 			if (el) { el.addEventListener('input', update); }
 		});
-		form.addEventListener('tf:countries', function () { if (tiered) { buildMarks(); tier.preview = null; } update(); });
+		form.addEventListener('tf:countries', function () { if (tiered) { buildMarks(); } update(); });
 		form.addEventListener('tf:step', update);
-		range.addEventListener('input', function () { touched = true; tier.preview = null; render(); });
+		range.addEventListener('input', function () { touched = true; render(); });
 
 		if (tiered) {
-			if (ui.set) {
-				ui.set.addEventListener('click', function (e) {
-					e.preventDefault();
-					var P = tier.preview;
-					if (P == null || tier.at[P] == null) { return; }
-					range.value = String(tier.at[P]);
-					// Same path as a drag: form.js readout, touched flag, preview cleared.
-					range.dispatchEvent(new Event('input', { bubbles: true }));
-					range.dispatchEvent(new Event('change', { bubbles: true }));
-				});
-			}
 			if (ui.infoBtn && ui.info) {
 				if (HOVER && ui.how && ui.how.getAttribute('data-hover')) { ui.how.textContent = ui.how.getAttribute('data-hover'); }
 				var pinned = false;
