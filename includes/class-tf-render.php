@@ -539,7 +539,7 @@ class TF_Render {
 					echo '<label class="tf-label" for="' . esc_attr( $id ) . '">' . esc_html( $label ) . ( $req ? ' <span class="tf-req">*</span>' : '' ) . '</label>';
 				}
 				// Tiered slider (refFiles/form_intake): a serif question, an info toggle, the
-				// value + level name, the track with five level marks, and a panel that
+				// value + level name, the track with its level marks, and a panel that
 				// shows the ideas for the current level. tbl-fields.js
 				// places the marks and fills the copy; the markup works without it.
 				echo '<div class="tf-budget-head"><span class="tf-budget-title">' . esc_html__( 'How extraordinary shall we make it?', 'travelbyluxe' ) . '</span>'
@@ -548,7 +548,6 @@ class TF_Render {
 				echo '<div class="tf-budget-info" id="' . esc_attr( $id ) . '-info" hidden><span class="tf-budget-info-how" data-hover="' . esc_attr__( 'Click a circle to see how your experience changes with your investment.', 'travelbyluxe' ) . '">' . esc_html__( 'Tap a circle to see how your experience changes with your investment.', 'travelbyluxe' ) . '</span> '
 					. esc_html__( 'These are ideas, never obligations.', 'travelbyluxe' ) . ' <span class="tf-budget-min">' . esc_html( 'Minimum ' . $fmt_b( $start ) ) . '</span></div>';
 				echo '<div class="tf-budget-readout"><output class="tf-range-val" for="' . esc_attr( $id ) . '">' . esc_html( $fmt_b( $start ) ) . '</output> <span class="tf-budget-level"></span></div>';
-				echo '<div class="tf-budget-beyond" hidden>' . esc_html__( 'Beyond this, tell us the dream.', 'travelbyluxe' ) . '</div>';
 				echo '<div class="tf-budget-track"><input type="range" class="tf-input tf-range tf-budget-range" ' . $attrs . ' min="' . esc_attr( $start ) . '" max="' . esc_attr( $start * $b['range_mult'] ) . '" step="' . esc_attr( $b['step'] ) . '" value="' . esc_attr( $start ) . '" data-prefix="' . esc_attr( $b['currency'] ) . '" data-suffix="">' // phpcs:ignore
 					. '<div class="tf-budget-marks"></div></div>';
 				echo '<div class="tf-budget-panel" aria-live="polite" hidden><span class="tf-budget-caret" aria-hidden="true"></span>'

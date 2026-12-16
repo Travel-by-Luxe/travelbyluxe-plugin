@@ -82,7 +82,6 @@ textarea.tf-input { resize: vertical; }
 .tf-budget-readout { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 14px; }
 .tf-budget-readout .tf-range-val { min-width: 0; text-align: left; font-size: 20px; }
 .tf-budget-level { font-size: 15px; }
-.tf-budget-beyond { margin-top: 4px; font-size: 13px; }
 .tf-budget-track { position: relative; height: 44px; margin-top: 4px; }
 .tf-budget-track .tf-range { position: absolute; left: 0; top: 19px; width: 100%; margin: 0; z-index: 1; }
 .tf-budget-marks { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
@@ -104,7 +103,7 @@ textarea.tf-input { resize: vertical; }
 .tf-budget-ideas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .tf-budget-ideas li { position: relative; padding-left: 16px; font-size: 15px; line-height: 1.45; }
 .tf-budget-ideas li::before { content: ""; position: absolute; left: 0; top: .6em; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-.tf-budget-panel[hidden], .tf-budget-info[hidden], .tf-budget-beyond[hidden] { display: none; }
+.tf-budget-panel[hidden], .tf-budget-info[hidden] { display: none; }
 .tf-budget-fine { margin: 4px 0 0; padding-top: 12px; border-top: 1px solid rgba(0,0,0,.15); font-size: 12px; line-height: 1.45; }
 
 /* Honeypot: hidden from humans, off-screen (not display:none, so bots still fill it) */

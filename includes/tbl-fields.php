@@ -172,7 +172,8 @@ function tbl_budget_defaults() {
  *
  * `uplift` is what each level adds per traveller above the party's floor (a child
  * counts as `child_weight` of an adult); the front end keeps the marks at least
- * `min_gap` of the track apart and inside the first `max_pos` of it. `sets` holds
+ * `min_gap` of the track apart and inside the first `max_pos` of it. With 0.2 and
+ * 0.8 the five levels sit evenly and the top stop closes the row. `sets` holds
  * the copy: one set per country (keys match tbl_destinations()), and `default`
  * for a trip with no country yet or one with no set of its own. Each level is
  * [ name, [ idea, idea, … ] ].
@@ -188,6 +189,10 @@ function tbl_budget_defaults() {
  * country agrees on it, else takes the `default` name ("Make Italy your own" →
  * "Make it your own").
  *
+ * `top` is the last stop, at the very end of the track ("€100,000+"): a budget with
+ * no ceiling. It is [ name, [ ideas ], eyebrow ], the same for every country, and is
+ * not counted in "Level n of 4". Leave it empty for a slider without it.
+ *
  * Copy rules (BRAND_MANIFEST §5–6): no supplier names, after-hours access
  * qualified "based on availability", American spelling.
  */
@@ -195,9 +200,10 @@ function tbl_budget_tiers() {
 	return apply_filters( 'travelbyluxe/budget_tiers', array(
 		'uplift'       => array( 0, 2500, 6000, 11000, 16000 ),
 		'child_weight' => 0.6,
-		'min_gap'      => 0.14,
-		'max_pos'      => 0.92,
+		'min_gap'      => 0.2,
+		'max_pos'      => 0.8,
 		'max_ideas'    => 3,
+		'top'          => array( 'Without limits', array( 'Start with the dream. The budget follows.', 'The finest of everything, from the first day to the last.' ), 'No ceiling' ),
 		'sets'         => array(
 			'default' => array(
 				array( 'Private touring, beautifully done', array( 'Your own guide and your own driver, throughout.', 'Hotels chosen for you, every detail confirmed.' ) ),

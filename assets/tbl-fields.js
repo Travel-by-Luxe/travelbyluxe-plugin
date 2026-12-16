@@ -258,7 +258,8 @@
 	   floor plus a per-traveller uplift (TF_TBL.budgetTiers). The value line names
 	   the level the budget reaches, and the panel below shows its ideas; a click on
 	   a mark moves the slider to the start of that level. Changing the party keeps the guest
-	   at the same level, at the same place within it. */
+	   at the same level, at the same place within it. TIERS.top adds one last stop at
+	   the very end of the track: a budget with no ceiling. */
 	var TIERS = CFG.budgetTiers || null;
 	var HOVER = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
 
@@ -272,7 +273,6 @@
 		var cur   = wrap.getAttribute('data-currency') || '';
 		var ui = {
 			level:   wrap.querySelector('.tf-budget-level'),
-			beyond:  wrap.querySelector('.tf-budget-beyond'),
 			marks:   wrap.querySelector('.tf-budget-marks'),
 			panel:   wrap.querySelector('.tf-budget-panel'),
 			caret:   wrap.querySelector('.tf-budget-caret'),
@@ -284,6 +284,7 @@
 			how:     wrap.querySelector('.tf-budget-info-how')
 		};
 		var tiered = !!(TIERS && TIERS.sets && TIERS.uplift && ui.marks && ui.panel);
+		var TOP = tiered && TIERS.top && TIERS.top.length ? TIERS.top : null;
 		var tier = { pos: [], at: [], level: 0 };
 		var rates, countryRates;
 		try { rates = JSON.parse(wrap.getAttribute('data-rates')) || {}; } catch (e) { rates = {}; }
@@ -343,8 +344,12 @@
 		// comes from country i mod n — falling to the next country when that one has
 		// no slot i or repeats a line already shown — up to max_ideas. A level keeps
 		// its name when every country agrees on it, else takes the default name.
-		// No country (or none with a set): the default set.
+		// No country (or none with a set): the default set. The top stop closes every set.
 		function levels() {
+			var LV = countryLevels();
+			return TOP && LV.length ? LV.concat([TOP]) : LV;
+		}
+		function countryLevels() {
 			var dflt = TIERS.sets['default'] || [];
 			var sets = activeCountries(form, keys.country).map(function (n) { return TIERS.sets[n]; }).filter(Boolean);
 			if (!sets.length) { return dflt; }
@@ -373,6 +378,8 @@
 			for (var k = 1; k < n; k++) { fr[k] = Math.max(fr[k], fr[k - 1] + gap); }
 			if (fr[n - 1] > cap) { var top = fr[n - 1]; fr = fr.map(function (x) { return (x * cap) / top; }); }
 			var at = fr.map(function (x) { return Math.min(max, min + Math.ceil((x * span) / step - 1e-9) * step); });
+			// The top stop: the slider's last step (short of max when the range is not a multiple of it).
+			if (TOP) { at.push(min + Math.floor(span / step + 1e-9) * step); }
 			return { at: at, pos: at.map(function (v) { return span > 0 ? (v - min) / span : 0; }) };
 		}
 		function levelAt(v, at) {
@@ -431,12 +438,12 @@
 				b.classList.toggle('is-under-thumb', Math.abs((tier.pos[k] || 0) - thumb) < 0.035);
 			});
 			if (ui.level) { ui.level.textContent = LV[L][0]; }
-			if (ui.beyond) { ui.beyond.hidden = !atTop(v, max); }
 			ui.panel.hidden = false;
 			if (ui.caret) { ui.caret.style.left = 'clamp(16px, calc(4px + (100% - 22px) * ' + (tier.pos[L] || 0).toFixed(4) + '), calc(100% - 30px))'; }
 			if (ui.eyebrow) {
 				ui.eyebrow.textContent = L === 0 ? t('tierStart', 'Where every journey starts')
-					: t('tierLevel', 'Level %1$d of %2$d').replace('%1$d', L).replace('%2$d', LV.length - 1);
+					: TOP && L === LV.length - 1 ? (TOP[2] || '')
+					: t('tierLevel', 'Level %1$d of %2$d').replace('%1$d', L).replace('%2$d', LV.length - (TOP ? 2 : 1));
 			}
 			if (ui.name) { ui.name.textContent = LV[L][0]; }
 			if (ui.ideas) { ui.ideas.innerHTML = ideasHtml(LV[L][1]); }

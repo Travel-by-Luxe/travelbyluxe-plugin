@@ -104,7 +104,6 @@
 .tf-form.tbl-lux .tf-budget-info { background: rgba(255,255,255,.1); color: #E4ECEA; }
 .tf-form.tbl-lux .tf-budget-readout .tf-range-val { color: var(--tbl-gold-light); }
 .tf-form.tbl-lux .tf-budget-level { color: var(--tbl-white); }
-.tf-form.tbl-lux .tf-budget-beyond { color: var(--tbl-gold-light); }
 .tf-form.tbl-lux .tf-budget-track .tf-range { margin: 0; }
 .tf-form.tbl-lux .tf-budget-mark, .tf-form.tbl-lux .tf-budget-mark:hover, .tf-form.tbl-lux .tf-budget-mark:focus { color: var(--tbl-gold); }
 .tf-form.tbl-lux .tf-budget-mark:not(.is-reached) .tf-budget-dot { border-color: var(--tbl-gold-light); background: #fff; }
