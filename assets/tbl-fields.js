@@ -342,27 +342,54 @@
 		// Several: mixed level by level. Position i of a level is the same kind of
 		// idea in every set (a slot: the drive, the flight, the arrival…), so slot i
 		// comes from country i mod n — falling to the next country when that one has
-		// no slot i or repeats a line already shown — up to max_ideas. A level keeps
-		// its name when every country agrees on it, else takes the default name.
-		// No country (or none with a set): the default set. The top stop closes every set.
+		// no slot i or repeats a line already shown — up to max_ideas.
+		// Three or more countries: every level shows max_ideas ideas, one per country,
+		// a country short of slots giving another of its own. Four or more: each level
+		// also starts where the last one stopped, and a country not seen yet gives a
+		// line only it has, so every country shows up somewhere.
+		// A level keeps its name when every country agrees on it, else takes the
+		// default name. No country (or none with a set): the default set. The top stop
+		// closes every set.
 		function levels() {
 			var LV = countryLevels();
 			return TOP && LV.length ? LV.concat([TOP]) : LV;
+		}
+		// A line no other country's set (nor the default one) has at this level.
+		function isOwnLine(idea, k) {
+			return Object.keys(TIERS.sets).filter(function (name) {
+				var lv = TIERS.sets[name][k];
+				return lv && lv[1].indexOf(idea) !== -1;
+			}).length === 1;
 		}
 		function countryLevels() {
 			var dflt = TIERS.sets['default'] || [];
 			var sets = activeCountries(form, keys.country).map(function (n) { return TIERS.sets[n]; }).filter(Boolean);
 			if (!sets.length) { return dflt; }
 			if (sets.length === 1) { return sets[0]; }
-			var cap = TIERS.max_ideas || 3, n = sets.length;
+			var cap = TIERS.max_ideas || 3, n = sets.length, seen = {};
+			// The idea country c gives at position i of level k, or null.
+			function pick(c, k, i, shown) {
+				var list = sets[c][k] ? sets[c][k][1] : [];
+				var free = function (idea) { return idea && shown.indexOf(idea) === -1; };
+				if (n < 3) { return free(list[i]) ? list[i] : null; }
+				var order = list.map(function (_, j) { return list[(i + j) % list.length]; }).filter(free);
+				var own = n > 3 && !seen[c] ? order.filter(function (idea) { return isOwnLine(idea, k); }) : [];
+				return own[0] || order[0] || null;
+			}
 			return sets[0].map(function (lv0, k) {
 				var agree = sets.every(function (s) { return s[k] && s[k][0] === lv0[0]; });
 				var slots = Math.max.apply(null, sets.map(function (s) { return s[k] ? s[k][1].length : 0; }));
+				var want = n < 3 ? Math.min(slots, cap) : cap;
+				var start = n > 3 && k > 0 ? (k - 1) * cap : 0;
 				var ideas = [];
-				for (var i = 0; i < slots && ideas.length < cap; i++) {
+				for (var i = 0; i < want; i++) {
 					for (var t = 0; t < n; t++) {
-						var s = sets[(i + t) % n][k], idea = s && s[1][i];
-						if (idea && ideas.indexOf(idea) === -1) { ideas.push(idea); break; }
+						var c = (start + i + t) % n, idea = pick(c, k, i, ideas);
+						if (idea) {
+							ideas.push(idea);
+							if (isOwnLine(idea, k)) { seen[c] = true; }
+							break;
+						}
 					}
 				}
 				return [agree ? lv0[0] : (dflt[k] || lv0)[0], ideas];

@@ -185,7 +185,9 @@ function tbl_budget_defaults() {
  *
  * A trip with several countries mixes their sets level by level: slot i comes
  * from country i mod n (catalogue order), the next country when that one repeats
- * a line already shown, up to `max_ideas`. A level keeps its name when every
+ * a line already shown, up to `max_ideas`. With three or more countries every level
+ * shows `max_ideas` ideas, one per country; with four or more the countries also
+ * rotate from level to level, so each one shows up somewhere. A level keeps its name when every
  * country agrees on it, else takes the `default` name ("Make Italy your own" →
  * "Make it your own").
  *
