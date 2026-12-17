@@ -42,6 +42,10 @@ function tbl_destinations() {
 		'UK' => array( 'code' => 'GB', 'regions' => array(
 			'London & Southeast', 'Scottish Highlands', 'Cotswolds & Lake District',
 		) ),
+		// Part of the UK, offered on its own; GB-SCT (ISO 3166-2) keeps it apart from UK in the lead.
+		'Scotland' => array( 'code' => 'GB-SCT', 'regions' => array(
+			'Edinburgh', 'Highlands & Loch Ness', 'Isle of Skye & the Islands', 'Speyside & whisky country', 'Stirling & Loch Lomond',
+		) ),
 		'Ireland' => array( 'code' => 'IE', 'regions' => array(
 			'Dublin', 'Kilkenny & the castles', 'Kerry & Dingle', 'Galway & Connemara', 'The Burren & the Cliffs of Moher',
 		) ),
@@ -255,6 +259,13 @@ function tbl_budget_tiers() {
 				array( 'Signature experiences', array( 'A classic car and the lanes of the Cotswolds.', 'A morning of falconry on a country estate.', 'Over the Highlands by helicopter.' ) ),
 				array( "Money-can't-buy access", array( 'Dinner in a stately home, hosted by the family.', 'A London gallery after hours, based on availability.' ) ),
 				array( 'Make the UK your own', array( 'A Scottish castle, staffed and yours alone.', 'A Michelin-starred chef, cooking in your kitchen.', 'City to city by private jet.' ) ),
+			),
+			'Scotland' => array(
+				array( 'Private touring, beautifully done', array( 'Your own guide and your own driver, throughout.', 'Hotels chosen for you, every detail confirmed.' ) ),
+				array( 'A step up', array( 'Wake to Edinburgh Castle from your own suite.', 'A private whisky tasting at a Speyside distillery.' ) ),
+				array( 'Signature experiences', array( 'A classic car and the open road through Glencoe.', 'A morning of falconry on a Highland estate.', 'Over Skye and the sea lochs by helicopter.' ) ),
+				array( "Money-can't-buy access", array( 'Dinner in a clan castle, hosted by the family.', 'An Edinburgh landmark after hours, based on availability.' ) ),
+				array( 'Make Scotland your own', array( 'A Highland castle, staffed and yours alone.', 'A Michelin-starred chef, cooking in your kitchen.', 'The Hebrides from your own crewed yacht.' ) ),
 			),
 			'Ireland' => array(
 				array( 'Private touring, beautifully done', array( 'Your own guide and your own driver, throughout.', 'Hotels chosen for you, every detail confirmed.' ) ),
