@@ -27,9 +27,9 @@ class TF_Submissions {
 	}
 
 	/**
-	 * Honeypot tripped? The form carries an off-screen "Confirm email" field
-	 * (name="confirm_email", see TF_Render) that people never see or reach. Bots that
-	 * fill every email-looking input fill it; form.js posts its value as `hp`.
+	 * Honeypot tripped? The form carries a display:none text field
+	 * (name="tf_extra_field", see TF_Render::honeypot) that people and browser
+	 * autofill never fill; form.js posts its value as `hp`.
 	 */
 	protected static function is_spam() {
 		return isset( $_POST['hp'] ) && '' !== trim( (string) wp_unslash( $_POST['hp'] ) );

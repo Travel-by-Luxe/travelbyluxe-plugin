@@ -223,8 +223,7 @@ class TF_Render {
 					<div class="tf-fields">
 						<?php foreach ( $step['fields'] as $field ) {
 							echo self::field( $field ); // phpcs:ignore -- escaped within.
-						}
-						if ( 0 === $i ) { echo self::honeypot( $uid ); } // phpcs:ignore -- escaped within. ?>
+						} ?>
 					</div>
 
 					<div class="tf-actions">
@@ -241,6 +240,8 @@ class TF_Render {
 				</div>
 			<?php endforeach; ?>
 
+			<?php echo self::honeypot(); // phpcs:ignore -- static markup. ?>
+
 			<div class="tf-thankyou" hidden>
 				<div class="tf-check">&#10003;</div>
 				<p><?php echo esc_html( $def['success_message'] ); ?></p>
@@ -251,26 +252,26 @@ class TF_Render {
 	}
 
 	/**
-	 * Honeypot: a "Confirm email" field that looks like a required contact field to a
-	 * bot and that people never see. It sits in step 1, beside the real contact
-	 * fields, so bots that fill only the visible step still meet it.
+	 * Honeypot: hidden from people; a filled value flags the submission as spam.
 	 *
-	 * - Positioned off-screen, NOT display:none / type=hidden: headless-browser bots
-	 *   skip invisible inputs, so a display:none trap is one they never touch.
-	 * - Named and labelled like a real field (type=email, name=confirm_email,
-	 *   "Confirm email *") so form-filling bots treat it as one they must fill.
+	 * 3.0.18 restores the 3.0.9 pattern. 3.0.10-3.0.17 used an off-screen (not hidden)
+	 * type=email "Confirm email" field; Chrome contact autofill filled it with the
+	 * visitor's real email, so real final submits were stored as spam with no routing
+	 * and no redirect (task 1220-1402-8c41). Do not make it visible, off-screen,
+	 * email-typed or email-named again. The rules that keep autofill out:
+	 *
+	 * - display:none !important: browsers never autofill a field that is not rendered.
+	 * - type=text with a meaningless, non-contact name (tf_extra_field) and a non-contact
+	 *   label, so autofill heuristics never map it to name / email / phone.
+	 * - autocomplete="off", tabindex=-1, aria-hidden: keyboard, screen readers and
+	 *   password managers stay out.
 	 * - No data-key, so form.js never collects it as form data; its value is posted
 	 *   separately as `hp`, and any value flags the submission as spam (stored, not
 	 *   discarded, so a rare false positive can be recovered in Submissions).
-	 * - autocomplete="one-time-code" keeps browser contact autofill (which ignores
-	 *   autocomplete="off") from putting a real visitor's email into it;
-	 *   tabindex=-1 + aria-hidden keep keyboard and screen-reader users out.
 	 */
-	protected static function honeypot( $uid ) {
-		$id = $uid . '-confirm-email';
-		return '<div class="tf-aux" aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden">'
-			. '<label for="' . esc_attr( $id ) . '">Confirm email *</label>'
-			. '<input type="email" id="' . esc_attr( $id ) . '" name="confirm_email" tabindex="-1" autocomplete="one-time-code" value="">'
+	protected static function honeypot() {
+		return '<div class="tf-hp" aria-hidden="true" style="display:none !important">'
+			. '<label>Leave this field empty<input type="text" name="tf_extra_field" tabindex="-1" autocomplete="off" aria-hidden="true" value=""></label>'
 			. '</div>';
 	}
 

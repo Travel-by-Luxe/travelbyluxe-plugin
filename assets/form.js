@@ -61,11 +61,13 @@
 		} catch (e) {}
 	}
 
-	// Honeypot value: the off-screen "Confirm email" field only bots fill (.tf-aux).
-	// .tf-hp is the pre-3.0.10 markup, still in full-page-cached HTML for a while.
-	var HONEYPOT = '.tf-aux, .tf-hp';
+	// Honeypot value: the display:none .tf-hp field only bots fill.
+	// .tf-aux (the 3.0.10-3.0.17 off-screen "Confirm email" field, which browser
+	// autofill filled) is deliberately ignored, so a page still in a full-page cache
+	// with that old markup can no longer turn a real lead into spam.
+	var HONEYPOT = '.tf-hp, .tf-aux';
 	function honeypot(form) {
-		var h = form.querySelector('.tf-aux input, .tf-hp input');
+		var h = form.querySelector('.tf-hp input');
 		return h ? h.value : '';
 	}
 

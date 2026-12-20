@@ -65,7 +65,7 @@ class TD_Notes {
 				'One-click restore (re-saves current state first), deduped, pruned to 50/form.',
 			) ),
 			array( '🛡️', 'Anti-spam', array(
-				'Honeypot on every form: an off-screen “Confirm email” field in step 1 that bots fill and people never see. A filled one is stored flagged Spam and sends nothing.',
+				'Honeypot on every form: a hidden (display:none) text field with a meaningless name that bots fill and people and browser autofill never do. A filled one is stored flagged Spam and sends nothing. (3.0.18 restored this after the 3.0.10–3.0.17 off-screen “Confirm email” field was filled by Chrome autofill.)',
 				'Optional Google reCAPTCHA v3 (Settings) — invisible score-based bot filtering with a configurable threshold; low-scoring submissions are stored flagged Spam and send nothing.',
 				'Every submission records its spam check (honeypot, reCAPTCHA outcome, score, action, hostname) — shown under “Spam check” in the submission view.',
 			) ),
