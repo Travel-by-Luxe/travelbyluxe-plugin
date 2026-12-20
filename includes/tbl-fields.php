@@ -197,7 +197,9 @@ function tbl_budget_defaults() {
  *
  * `top` is the last stop, at the very end of the track ("€100,000+"): a budget with
  * no ceiling. It is [ name, [ ideas ], eyebrow ], the same for every country, and is
- * not counted in "Level n of 4". Leave it empty for a slider without it.
+ * counted as the last circle: every circle reads "Level n of N" by position
+ * (floor = 1, top = N), the floor and the top with their own words after it.
+ * Leave it empty for a slider without it.
  *
  * Copy rules (BRAND_MANIFEST §5–6): no supplier names, after-hours access
  * qualified "based on availability", American spelling.

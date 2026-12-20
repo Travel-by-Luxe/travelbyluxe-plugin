@@ -448,6 +448,16 @@
 				ui.marks.appendChild(b);
 			});
 		}
+		// "Level n of N" counts every circle on the track, in order: the first
+		// (the floor) is 1, the top stop is N. Before 3.0.19 the floor and the top
+		// were left out, so circle 3 of 6 read "Level 2 of 4". The floor and the top
+		// keep their own words after the number.
+		function eyebrowAt(L, total) {
+			var lvl = t('tierLevel', 'Level %1$d of %2$d').replace('%1$d', L + 1).replace('%2$d', total);
+			var extra = L === 0 ? t('tierStart', 'Where every journey starts')
+				: TOP && L === total - 1 ? (TOP[2] || '') : '';
+			return extra ? lvl + ' · ' + extra : lvl;
+		}
 		function renderTiers() {
 			var LV = levels();
 			if (!LV.length) { return; }
@@ -468,9 +478,7 @@
 			ui.panel.hidden = false;
 			if (ui.caret) { ui.caret.style.left = 'clamp(16px, calc(4px + (100% - 22px) * ' + (tier.pos[L] || 0).toFixed(4) + '), calc(100% - 30px))'; }
 			if (ui.eyebrow) {
-				ui.eyebrow.textContent = L === 0 ? t('tierStart', 'Where every journey starts')
-					: TOP && L === LV.length - 1 ? (TOP[2] || '')
-					: t('tierLevel', 'Level %1$d of %2$d').replace('%1$d', L).replace('%2$d', LV.length - (TOP ? 2 : 1));
+				ui.eyebrow.textContent = eyebrowAt(L, LV.length);
 			}
 			if (ui.name) { ui.name.textContent = LV[L][0]; }
 			if (ui.ideas) { ui.ideas.innerHTML = ideasHtml(LV[L][1]); }
