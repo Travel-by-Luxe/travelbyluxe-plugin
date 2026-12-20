@@ -87,6 +87,7 @@ class TF_Render {
 		wp_localize_script( 'tf-tbl-fields', 'TF_TBL', array(
 			'destinations' => tbl_destinations(),
 			'openPills'    => tbl_destinations_open_pills(),
+			'budgetTiers'  => tbl_budget_tiers(),
 			'i18n'         => apply_filters( 'travelbyluxe/fields_i18n', array(
 				'yourDestination' => __( 'your destination', 'travelbyluxe' ),
 				'selectCountries' => __( 'Select one or more countries', 'travelbyluxe' ),
@@ -95,6 +96,10 @@ class TF_Render {
 				'budgetNote'      => __( 'Total trip investment based on', 'travelbyluxe' ),
 				'over'            => __( 'over', 'travelbyluxe' ),
 				'minimum'         => __( 'Minimum', 'travelbyluxe' ),
+				'minNote'         => __( 'The minimum for your party and trip length is', 'travelbyluxe' ),
+				'tierStart'       => __( 'Where every journey starts', 'travelbyluxe' ),
+				'tierLevel'       => __( 'Level %1$d', 'travelbyluxe' ),
+				'tierExplore'     => __( 'Choose level:', 'travelbyluxe' ),
 			) ),
 		) );
 	}
@@ -235,13 +240,7 @@ class TF_Render {
 				</div>
 			<?php endforeach; ?>
 
-			<?php // Honeypot: hidden from people; a filled value flags the submission as spam.
-			      // display:none (not just off-screen) + a non-semantic text field with a
-			      // meaningless name + autocomplete="one-time-code" so browser contact-autofill
-			      // (Chrome/Safari ignore autocomplete="off") never fills it and traps real leads. ?>
-			<div class="tf-hp" aria-hidden="true" style="display:none !important">
-				<label>Leave this field empty<input type="text" name="tf_extra_field" tabindex="-1" autocomplete="one-time-code" value=""></label>
-			</div>
+			<?php echo self::honeypot(); // phpcs:ignore -- static markup. ?>
 
 			<div class="tf-thankyou" hidden>
 				<div class="tf-check">&#10003;</div>
@@ -250,6 +249,30 @@ class TF_Render {
 		</form>
 		<?php
 		return ob_get_clean();
+	}
+
+	/**
+	 * Honeypot: hidden from people; a filled value flags the submission as spam.
+	 *
+	 * 3.0.18 restores the 3.0.9 pattern. 3.0.10-3.0.17 used an off-screen (not hidden)
+	 * type=email "Confirm email" field; Chrome contact autofill filled it with the
+	 * visitor's real email, so real final submits were stored as spam with no routing
+	 * and no redirect (task 1220-1402-8c41). Do not make it visible, off-screen,
+	 * email-typed or email-named again. The rules that keep autofill out:
+	 *
+	 * - display:none !important: browsers never autofill a field that is not rendered.
+	 * - type=text with a meaningless, non-contact name (tf_extra_field) and a non-contact
+	 *   label, so autofill heuristics never map it to name / email / phone.
+	 * - autocomplete="off", tabindex=-1, aria-hidden: keyboard, screen readers and
+	 *   password managers stay out.
+	 * - No data-key, so form.js never collects it as form data; its value is posted
+	 *   separately as `hp`, and any value flags the submission as spam (stored, not
+	 *   discarded, so a rare false positive can be recovered in Submissions).
+	 */
+	protected static function honeypot() {
+		return '<div class="tf-hp" aria-hidden="true" style="display:none !important">'
+			. '<label>Leave this field empty<input type="text" name="tf_extra_field" tabindex="-1" autocomplete="off" aria-hidden="true" value=""></label>'
+			. '</div>';
 	}
 
 	/** Region pills for the given countries plus the two "open" answers — mirrors pillsHtml() in tbl-fields.js. */
@@ -516,10 +539,21 @@ class TF_Render {
 				if ( $label && $show_label ) {
 					echo '<label class="tf-label" for="' . esc_attr( $id ) . '">' . esc_html( $label ) . ( $req ? ' <span class="tf-req">*</span>' : '' ) . '</label>';
 				}
-				echo '<div class="tf-budget-note"></div>';
-				echo '<div class="tf-slider"><input type="range" class="tf-input tf-range tf-budget-range" ' . $attrs . ' min="' . esc_attr( $start ) . '" max="' . esc_attr( $start * $b['range_mult'] ) . '" step="' . esc_attr( $b['step'] ) . '" value="' . esc_attr( $start ) . '" data-prefix="' . esc_attr( $b['currency'] ) . '" data-suffix=""><output class="tf-range-val">' . esc_html( $fmt_b( $start ) ) . '</output></div>'; // phpcs:ignore
-				echo '<div class="tf-range-scale tf-budget-scale"><span>' . esc_html( $b['currency'] . round( $start / 1000 ) . 'k' ) . '</span><span></span><span>' . esc_html( $b['currency'] . round( $start * $b['range_mult'] / 1000 ) . 'k+' ) . '</span></div>';
-				echo '<div class="tf-budget-min">' . esc_html( 'Minimum ' . $fmt_b( $start ) ) . '</div>';
+				// Tiered slider (refFiles/form_intake): a serif question, an info toggle, the
+				// value + level name, the track with its level marks, and a panel that
+				// shows the ideas for the current level. tbl-fields.js
+				// places the marks and fills the copy; the markup works without it.
+				echo '<div class="tf-budget-head"><span class="tf-budget-title">' . esc_html__( 'How extraordinary shall we make it?', 'travelbyluxe' ) . '</span>'
+					. '<button type="button" class="tf-budget-info-btn" aria-label="' . esc_attr__( 'About this slider', 'travelbyluxe' ) . '" aria-expanded="false" aria-controls="' . esc_attr( $id ) . '-info">'
+					. '<svg aria-hidden="true" width="18" height="18" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"><circle cx="7" cy="7" r="6"/><path d="M7 6.2v3.6M7 4.1v.2"/></svg></button></div>';
+				echo '<div class="tf-budget-info" id="' . esc_attr( $id ) . '-info" hidden><span class="tf-budget-info-how" data-hover="' . esc_attr__( 'Click a circle to see how your experience changes with your investment.', 'travelbyluxe' ) . '">' . esc_html__( 'Tap a circle to see how your experience changes with your investment.', 'travelbyluxe' ) . '</span> '
+					. esc_html__( 'These are ideas, never obligations.', 'travelbyluxe' ) . ' <span class="tf-budget-min">' . esc_html( 'Minimum ' . $fmt_b( $start ) ) . '</span></div>';
+				echo '<div class="tf-budget-readout"><output class="tf-range-val" for="' . esc_attr( $id ) . '">' . esc_html( $fmt_b( $start ) ) . '</output> <span class="tf-budget-level"></span></div>';
+				echo '<div class="tf-budget-track"><input type="range" class="tf-input tf-range tf-budget-range" ' . $attrs . ' min="' . esc_attr( $start ) . '" max="' . esc_attr( $start * $b['range_mult'] ) . '" step="' . esc_attr( $b['step'] ) . '" value="' . esc_attr( $start ) . '" data-prefix="' . esc_attr( $b['currency'] ) . '" data-suffix="">' // phpcs:ignore
+					. '<div class="tf-budget-marks"></div></div>';
+				echo '<div class="tf-budget-panel" aria-live="polite" hidden><span class="tf-budget-caret" aria-hidden="true"></span>'
+					. '<span class="tf-budget-eyebrow"></span><span class="tf-budget-name"></span><ul class="tf-budget-ideas"></ul>'
+					. '<p class="tf-budget-fine">' . esc_html__( "Ideas of what's possible. Every journey is tailored and subject to availability.", 'travelbyluxe' ) . '</p></div>';
 				foreach ( array( 'label', 'min', 'at_min' ) as $extra_key ) {
 					echo '<input type="hidden" id="' . esc_attr( $id . '-' . $extra_key ) . '" name="' . esc_attr( $key . '_' . $extra_key ) . '" data-key="' . esc_attr( $key . '_' . $extra_key ) . '" value="">';
 				}

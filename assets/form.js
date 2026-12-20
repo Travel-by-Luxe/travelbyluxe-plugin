@@ -61,7 +61,11 @@
 		} catch (e) {}
 	}
 
-	// Honeypot value (a hidden field only bots fill).
+	// Honeypot value: the display:none .tf-hp field only bots fill.
+	// .tf-aux (the 3.0.10-3.0.17 off-screen "Confirm email" field, which browser
+	// autofill filled) is deliberately ignored, so a page still in a full-page cache
+	// with that old markup can no longer turn a real lead into spam.
+	var HONEYPOT = '.tf-hp, .tf-aux';
 	function honeypot(form) {
 		var h = form.querySelector('.tf-hp input');
 		return h ? h.value : '';
@@ -556,7 +560,7 @@
 
 		// form_started: fire once on the first real value entered (ignore the honeypot).
 		function onFirstInteract(e) {
-			if (e.target && e.target.closest && e.target.closest('.tf-hp')) { return; }
+			if (e.target && e.target.closest && e.target.closest(HONEYPOT)) { return; }
 			pushStarted(form);
 		}
 		form.addEventListener('input', onFirstInteract);

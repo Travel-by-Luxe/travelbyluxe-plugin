@@ -9,7 +9,7 @@ working rules are CLAUDE.md. This file is left out of the release ZIP.
 > 🔒 **This repo is public: never commit hostnames, IPs, usernames, paths to credential
 > files, or credentials. Keep them in `PROJECT.local.md`** (gitignored).
 
-**Current version:** 3.0.9
+**Current version:** 3.0.21
 
 For the long-form history of every upstream feature (2.x), read the upstream
 [PROJECT.md](https://github.com/terrific-digital/wordpress-plugin/blob/main/PROJECT.md) —
@@ -181,6 +181,12 @@ is validated against `tbl_destinations()` and lands on `data-preset-countries`.
 - **Code Snippets inject through an output buffer** on `template_redirect`; the lead-routing
   reply rewrite also uses one (started inside the submission hook, flushed by `wp_die`).
 - Never keep a webhook action on a routed form — the lead would reach Make and the leads app.
+- **Honeypot must stay autofill-proof** (`TF_Render::honeypot()`): `display:none`, `type=text`,
+  a meaningless name (`tf_extra_field`), `autocomplete="off"`, `tabindex=-1`, `aria-hidden`.
+  3.0.10–3.0.17 used an off-screen `type=email name=confirm_email` "Confirm email" field;
+  Chrome autofill filled it, so real final submits were stored as Spam, never routed and never
+  redirected (prod incident 2026-12-20, rolled back to 3.0.9). `form.js` ignores the old
+  `.tf-aux` markup on purpose. Test any honeypot change with a real Chrome autofill profile.
 
 ---
 

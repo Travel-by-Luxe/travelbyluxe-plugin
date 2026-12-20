@@ -26,7 +26,11 @@ class TF_Submissions {
 		add_action( 'wp_ajax_tf_flag', array( __CLASS__, 'ajax_flag' ) );
 	}
 
-	/** Honeypot tripped? Bots fill the hidden secondary_email field; humans never see it. */
+	/**
+	 * Honeypot tripped? The form carries a display:none text field
+	 * (name="tf_extra_field", see TF_Render::honeypot) that people and browser
+	 * autofill never fill; form.js posts its value as `hp`.
+	 */
 	protected static function is_spam() {
 		return isset( $_POST['hp'] ) && '' !== trim( (string) wp_unslash( $_POST['hp'] ) );
 	}
@@ -35,12 +39,30 @@ class TF_Submissions {
 	 * reCAPTCHA gate. True when the feature is off, or the posted token verifies
 	 * at/above the score threshold. A missing token (when enabled) or a low score
 	 * returns false → the request is treated like spam (silent drop).
+	 * Verified once per request: Google rejects a token the second time it is checked.
 	 */
 	protected static function passes_recaptcha() {
-		if ( ! tf_recaptcha_enabled() ) { return true; }
+		static $pass = null;
+		if ( null !== $pass ) { return $pass; }
+		if ( ! tf_recaptcha_enabled() ) {
+			tf_recaptcha_last_result( array( 'outcome' => 'off' ) );
+			return $pass = true;
+		}
 		$token = isset( $_POST['recaptcha_token'] ) ? sanitize_text_field( wp_unslash( $_POST['recaptcha_token'] ) ) : '';
-		if ( '' === $token ) { return false; }
-		return tf_recaptcha_verify( $token );
+		if ( '' === $token ) {
+			tf_recaptcha_last_result( array( 'outcome' => 'no_token' ) );
+			return $pass = false;
+		}
+		return $pass = tf_recaptcha_verify( $token );
+	}
+
+	/** What the bot gates decided for this request — stored with the submission. */
+	protected static function spam_check() {
+		self::passes_recaptcha(); // make sure the verdict exists (cached after the first call)
+		return array(
+			'honeypot'  => self::is_spam() ? 'filled' : 'empty',
+			'recaptcha' => tf_recaptcha_last_result(),
+		);
 	}
 
 	/** True if a "block free domains" email field was submitted with a free/personal domain. */
@@ -185,6 +207,7 @@ class TF_Submissions {
 			),
 			'cookies'    => tf_collect_cookies(),
 			'session'    => self::session_data(),
+			'spam_check' => self::spam_check(),
 		);
 	}
 
@@ -242,6 +265,7 @@ class TF_Submissions {
 				'device'     => $ctx['device'],
 				'cookies'    => $ctx['cookies'],
 				'session'    => $ctx['session'],
+				'spam_check' => isset( $ctx['spam_check'] ) ? $ctx['spam_check'] : null,
 			) ),
 			'status'     => $status,
 			'last_step'  => (int) $last_step,
@@ -754,6 +778,34 @@ class TF_Submissions {
 			'IP'           => $r->user_ip,
 			'User agent'   => $r->user_agent,
 		) ); ?>
+
+		<?php
+		$check = ( is_array( $meta ) && isset( $meta['spam_check'] ) && is_array( $meta['spam_check'] ) ) ? $meta['spam_check'] : null;
+		if ( $check ) :
+			$rc       = isset( $check['recaptcha'] ) && is_array( $check['recaptcha'] ) ? $check['recaptcha'] : array();
+			$outcomes = array(
+				'off'          => 'Off — reCAPTCHA is not enabled in Settings',
+				'no_token'     => 'Blocked — no token sent (reCAPTCHA script never ran)',
+				'passed'       => 'Passed',
+				'low_score'    => 'Blocked — score below threshold',
+				'invalid'      => 'Blocked — Google rejected the token',
+				'error_passed' => 'Let through — Google could not be reached',
+			);
+			$outcome  = isset( $rc['outcome'] ) ? $rc['outcome'] : '';
+			$rows     = array(
+				'Honeypot'  => ( isset( $check['honeypot'] ) && 'filled' === $check['honeypot'] ) ? 'Filled — bot' : 'Empty',
+				'reCAPTCHA' => isset( $outcomes[ $outcome ] ) ? $outcomes[ $outcome ] : '—',
+			);
+			if ( isset( $rc['score'] ) && null !== $rc['score'] ) {
+				$rows['Score'] = number_format( (float) $rc['score'], 1 ) . ( isset( $rc['threshold'] ) ? ' (threshold ' . number_format( (float) $rc['threshold'], 2 ) . ')' : '' );
+			}
+			if ( ! empty( $rc['action'] ) )   { $rows['Action'] = $rc['action']; }
+			if ( ! empty( $rc['hostname'] ) ) { $rows['Hostname'] = $rc['hostname']; }
+			if ( ! empty( $rc['error'] ) )    { $rows['Error'] = $rc['error']; }
+			?>
+		<h2>Spam check</h2>
+		<?php self::kv_table( $rows ); ?>
+		<?php endif; ?>
 
 		<?php if ( ! empty( $session ) ) : ?>
 		<h2>Session</h2>
