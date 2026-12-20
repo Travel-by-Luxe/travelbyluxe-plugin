@@ -180,6 +180,9 @@
 .tf-form.tbl-lux .tf-collapsed-trigger { display: inline-flex; align-items: center; gap: 8px; width: 100%; padding: 10px 14px; border: 1px solid rgba(169,133,69,.45); border-radius: var(--tbl-radius); background: rgba(169,133,69,.1); color: var(--tbl-gold); font-family: var(--tbl-sans); font-size: 13px; font-weight: 500; letter-spacing: .02em; cursor: pointer; text-align: left; transition: background .2s, border-color .2s, color .2s, transform .2s; }
 .tf-form.tbl-lux .tf-collapsed-trigger:hover { background: rgba(169,133,69,.18); border-color: var(--tbl-gold); color: var(--tbl-gold-light); transform: translateY(-1px); }
 .tf-form.tbl-lux .tf-collapsed-trigger svg { flex-shrink: 0; }
+/* 3.0.20: the label may wrap. "Click here to write something for us" was 271px of
+   nowrap text; in /contact/'s narrower column (240px at 360px) it widened the page. */
+.tf-form.tbl-lux .tf-collapsed-trigger, .tf-form.tbl-lux .tf-collapsed-trigger span { min-width: 0; white-space: normal; overflow-wrap: break-word; }
 .tf-form.tbl-lux textarea.tf-collapsed { min-height: 3.25em; resize: none; overflow-y: hidden; line-height: 1.5; padding: 12px 16px; }
 
 /* Buttons */
