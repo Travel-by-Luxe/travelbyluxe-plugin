@@ -448,12 +448,13 @@
 				ui.marks.appendChild(b);
 			});
 		}
-		// "Level n of N" counts every circle on the track, in order: the first
-		// (the floor) is 1, the top stop is N. Before 3.0.19 the floor and the top
-		// were left out, so circle 3 of 6 read "Level 2 of 4". The floor and the top
-		// keep their own words after the number.
+		// "Level n" counts every circle on the track, in order: the first (the
+		// floor) is 1, the top stop is the last. Before 3.0.19 the floor and the top
+		// were left out, so circle 3 of 6 read "Level 2 of 4"; 3.0.20 drops the
+		// " of N" (Shim, 2026-12-20). The floor and the top keep their own words
+		// after the number.
 		function eyebrowAt(L, total) {
-			var lvl = t('tierLevel', 'Level %1$d of %2$d').replace('%1$d', L + 1).replace('%2$d', total);
+			var lvl = t('tierLevel', 'Level %1$d').replace('%1$d', L + 1);
 			var extra = L === 0 ? t('tierStart', 'Where every journey starts')
 				: TOP && L === total - 1 ? (TOP[2] || '') : '';
 			return extra ? lvl + ' · ' + extra : lvl;

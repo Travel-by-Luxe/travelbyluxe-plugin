@@ -98,7 +98,7 @@ class TF_Render {
 				'minimum'         => __( 'Minimum', 'travelbyluxe' ),
 				'minNote'         => __( 'The minimum for your party and trip length is', 'travelbyluxe' ),
 				'tierStart'       => __( 'Where every journey starts', 'travelbyluxe' ),
-				'tierLevel'       => __( 'Level %1$d of %2$d', 'travelbyluxe' ),
+				'tierLevel'       => __( 'Level %1$d', 'travelbyluxe' ),
 				'tierExplore'     => __( 'Choose level:', 'travelbyluxe' ),
 			) ),
 		) );
