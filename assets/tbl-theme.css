@@ -192,7 +192,10 @@
    "GET MY PERSONAL PROPOSAL" (step 3) was 285px of unbreakable text next to "Back":
    at 360px it ran 13px past the viewport and Android Chrome shifted the page sideways. */
 .tf-form.tbl-lux .tf-next, .tf-form.tbl-lux .tf-submit { min-width: 0; white-space: normal; overflow-wrap: break-word; line-height: 1.3; }
-.tf-form.tbl-lux .tf-next:hover, .tf-form.tbl-lux .tf-submit:hover { background: var(--tbl-gold-light); transform: translateY(-1px); }
+/* Hover only where there is a pointer: on a phone it stuck after a tap and looked like a press that did nothing. */
+@media (hover: hover) { .tf-form.tbl-lux .tf-next:hover, .tf-form.tbl-lux .tf-submit:hover { background: var(--tbl-gold-light); transform: translateY(-1px); } }
+.tf-form.tbl-lux .tf-next:active, .tf-form.tbl-lux .tf-submit:active { background: var(--tbl-gold-light); }
+.tf-form.tbl-lux .tf-step-note { color: #f0a898; }
 .tf-form.tbl-lux .tf-back { order: -1; background: none; border: 0; color: rgba(255,255,255,.45); font-size: 14px; padding: 6px 0; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .tf-form.tbl-lux .tf-back:hover { color: rgba(255,255,255,.8); }
 
@@ -208,9 +211,15 @@
 	.tf-form.tbl-lux .tf-heading { font-size: 16px; margin-top: 18px; }
 }
 @media (max-width: 400px) {
-	/* Keeps "Get my personal proposal" on one line down to 360px. */
+	/* Helps "Get my personal proposal" fit; it may still wrap to two lines at 360px. */
 	.tf-form.tbl-lux .tf-next, .tf-form.tbl-lux .tf-submit { padding-left: 16px; padding-right: 16px; letter-spacing: .04em; }
 }
 
 /* Step changes scroll the form to the top; the site's nav is fixed (--tbl-nav-h). */
-.tf-form.tbl-lux { scroll-margin-top: calc(var(--tbl-nav-h, 72px) + 16px); }
+.tf-form.tbl-lux, .tf-form.tbl-lux .tf-field { scroll-margin-top: calc(var(--tbl-nav-h, 72px) + 16px); }
+
+/* iOS Safari zooms the page in when a field under 16px gets focus, and does not zoom back
+   out: the form is then wider than the screen and pans sideways. 16px prevents it. */
+@media (pointer: coarse), (max-width: 900px) {
+	.tf-form.tbl-lux .tf-input, .tf-form.tbl-lux .tf-phone-cc { font-size: 16px; }
+}
