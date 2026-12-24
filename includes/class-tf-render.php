@@ -82,6 +82,9 @@ class TF_Render {
 			// i18n (so Hebrew/other LPs don't have to patch text with a MutationObserver).
 			'i18n'      => apply_filters( 'terrific_forms/i18n', array(
 				'submit_error' => __( 'Something went wrong. Please try again.', 'travelbyluxe' ),
+				'check_fields' => __( 'Please check:', 'travelbyluxe' ),
+				'check_above'  => __( 'Please check the fields above.', 'travelbyluxe' ),
+				'consent_name' => __( 'the agreement checkbox', 'travelbyluxe' ),
 			) ),
 		) );
 		wp_localize_script( 'tf-tbl-fields', 'TF_TBL', array(

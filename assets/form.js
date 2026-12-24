@@ -286,46 +286,200 @@
 		return false;
 	}
 
-	function validateStep(stepEl) {
-		var ok = true;
-		// Required radio/checkbox groups.
-		stepEl.querySelectorAll('.tf-options[data-required="1"]').forEach(function (g) {
-			if (setError(g, g.querySelectorAll('input:checked').length === 0 ? 'Please select an option.' : '')) { ok = false; }
-		});
-		// Inputs / selects / textareas.
-		stepEl.querySelectorAll('[data-key]').forEach(function (el) {
-			if (el.classList.contains('tf-options')) { return; }
-			var raw = (el.value || '');
-			var has = (el.tagName === 'SELECT' && el.multiple) ? el.selectedOptions.length > 0 : raw.trim() !== '';
-			if (el.type === 'checkbox') { has = el.checked; } // consent box
-			var req = el.getAttribute('data-required') === '1';
-			var msg = '';
-			if (req && !has) {
-				msg = el.classList.contains('tf-consent-input') ? 'Please tick this box to continue.'
-					: (el.classList.contains('tf-countries-value') ? 'Please select at least one country.' : 'This field is required.');
-			} else if (has) {
-				if (el.type === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(raw)) { msg = 'Enter a valid email address.'; }
-					else if (el.type === 'email' && el.getAttribute('data-block-free') === '1' && isFreeEmail(raw)) { msg = 'Please enter your work email address.'; }
-				var minl = parseInt(el.getAttribute('data-minlength'), 10);
-				var maxl = parseInt(el.getAttribute('data-maxlength'), 10);
-				if (!msg && minl && raw.length < minl) { msg = 'Must be at least ' + minl + ' characters.'; }
-				if (!msg && maxl && raw.length > maxl) { msg = 'Must be at most ' + maxl + ' characters.'; }
-				if (!msg && el.type === 'number' && raw !== '') {
-					var n = parseFloat(raw);
-					var mn = el.getAttribute('data-min');
-					var mx = el.getAttribute('data-max');
-					if (mn !== null && mn !== '' && n < parseFloat(mn)) { msg = 'Must be ' + mn + ' or more.'; }
-					if (!msg && mx !== null && mx !== '' && n > parseFloat(mx)) { msg = 'Must be ' + mx + ' or less.'; }
-				}
-				// Date bounds (min/max set on init from days-from-today; ISO strings compare lexicographically).
-				if (!msg && el.type === 'date' && raw) {
-					if (el.min && raw < el.min) { msg = 'Please choose a later date.'; }
-					else if (el.max && raw > el.max) { msg = 'Please choose an earlier date.'; }
-				}
-			}
-			if (setError(el, msg)) { ok = false; }
+	// What is wrong with one field element ('' = fine).
+	function problemOf(el) {
+		if (el.classList.contains('tf-options')) {
+			return el.getAttribute('data-required') === '1' && !el.querySelector('input:checked') ? 'Please select an option.' : '';
+		}
+		var raw = (el.value || '');
+		var has = (el.tagName === 'SELECT' && el.multiple) ? el.selectedOptions.length > 0 : raw.trim() !== '';
+		if (el.type === 'checkbox') { has = el.checked; } // consent box
+		if (!has) {
+			if (el.getAttribute('data-required') !== '1') { return ''; }
+			return el.classList.contains('tf-consent-input') ? 'Please tick this box to continue.'
+				: (el.classList.contains('tf-countries-value') ? 'Please select at least one country.' : 'This field is required.');
+		}
+		if (el.type === 'email' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(raw)) { return 'Enter a valid email address.'; }
+		if (el.type === 'email' && el.getAttribute('data-block-free') === '1' && isFreeEmail(raw)) { return 'Please enter your work email address.'; }
+		var minl = parseInt(el.getAttribute('data-minlength'), 10);
+		var maxl = parseInt(el.getAttribute('data-maxlength'), 10);
+		if (minl && raw.length < minl) { return 'Must be at least ' + minl + ' characters.'; }
+		if (maxl && raw.length > maxl) { return 'Must be at most ' + maxl + ' characters.'; }
+		if (el.type === 'number') {
+			var n = parseFloat(raw);
+			var mn = el.getAttribute('data-min');
+			var mx = el.getAttribute('data-max');
+			if (mn !== null && mn !== '' && n < parseFloat(mn)) { return 'Must be ' + mn + ' or more.'; }
+			if (mx !== null && mx !== '' && n > parseFloat(mx)) { return 'Must be ' + mx + ' or less.'; }
+		}
+		// Date bounds (min/max set on init from days-from-today; ISO strings compare lexicographically).
+		if (el.type === 'date') {
+			if (el.min && raw < el.min) { return 'Please choose a later date.'; }
+			if (el.max && raw > el.max) { return 'Please choose an earlier date.'; }
+		}
+		return '';
+	}
+
+	// Check every field in `root` (a step, or one .tf-field) and paint / clear its message.
+	// A field can hold several inputs; the first problem in it is the one shown.
+	function check(root) {
+		var ok = true, painted = [];
+		root.querySelectorAll('.tf-options[data-required="1"], [data-key]:not(.tf-options)').forEach(function (el) {
+			var msg = problemOf(el), wrap = el.closest('.tf-field');
+			if (msg) { ok = false; }
+			if (wrap && painted.indexOf(wrap) !== -1) { return; }
+			setError(el, msg);
+			if (msg && wrap) { painted.push(wrap); }
 		});
 		return ok;
+	}
+
+	// The name a visitor knows a field by, for the note next to the button.
+	function fieldName(field) {
+		if (field.querySelector('.tf-consent-input')) { return t('consent_name', 'the agreement checkbox'); }
+		var lbl = field.querySelector('.tf-label');
+		if (!lbl) { return ''; }
+		lbl = lbl.cloneNode(true);
+		lbl.querySelectorAll('.tf-req, .tf-range-val').forEach(function (x) { x.parentNode.removeChild(x); });
+		return lbl.textContent.replace(/[\s:]+$/, '').trim();
+	}
+
+	// The note above a step's buttons: names what is missing. Kept in step with the fields.
+	function paintNote(stepEl, ok) {
+		var note = stepEl.querySelector('.tf-step-note');
+		if (ok) { if (note) { note.hidden = true; note.textContent = ''; } return; }
+		if (!note) {
+			note = document.createElement('p');
+			note.className = 'tf-step-note';
+			note.setAttribute('role', 'alert');
+			var actions = stepEl.querySelector('.tf-actions');
+			if (actions) { actions.parentNode.insertBefore(note, actions); } else { stepEl.appendChild(note); }
+		}
+		var names = Array.prototype.map.call(stepEl.querySelectorAll('.tf-field.tf-has-error'), fieldName).filter(Boolean);
+		var text = names.length ? t('check_fields', 'Please check:') + ' ' + names.join(', ') : t('check_above', 'Please check the fields above.');
+		note.hidden = false;
+		if (note.textContent !== text) { note.textContent = text; }
+	}
+
+	// A step that cannot be left yet never fails silently: every problem gets its message,
+	// the note by the button names the fields, and the page goes to the first one. Up to
+	// 3.0.21 the message was only painted at the field; on a phone that was a screen above
+	// the button, so NEXT looked dead (task 1224-0459-edf7).
+	function validateStep(stepEl) {
+		var ok = check(stepEl);
+		paintNote(stepEl, ok);
+		if (!ok) {
+			var first = stepEl.querySelector('.tf-field.tf-has-error');
+			var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+			try { (first || stepEl).scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'start' }); } catch (e) { (first || stepEl).scrollIntoView(); }
+		}
+		return ok;
+	}
+
+	// While a step shows problems, re-check just those fields as the visitor fixes them.
+	function recheck(form) {
+		var stepEl = form.querySelector('.tf-step.is-active') || form;
+		var note = stepEl.querySelector('.tf-step-note');
+		if (!note || note.hidden) { return; }
+		var ok = true;
+		stepEl.querySelectorAll('.tf-field').forEach(function (f) {
+			var err = f.querySelector('.tf-error');
+			if (err && !err.hidden && !check(f)) { ok = false; }
+		});
+		paintNote(stepEl, ok);
+	}
+
+	// Analytics and the partial save must never stop a visitor from moving on.
+	function safely(fn) {
+		try { fn(); } catch (e) { if (window.console && console.error) { console.error('[tbl-form]', e); } }
+	}
+
+	/* ------------------------------------------------------------ sliders
+	 * One pointer handler for every range slider. The native control on a phone only
+	 * drags when the finger lands on its 22px thumb; anything else (just beside it, or,
+	 * in the budget slider, a level circle lying on top of it) panned the page instead.
+	 * Here the whole 44px band is the handle:
+	 *  - a sideways move drags, from anywhere on the band (CSS touch-action: pan-y pinch-zoom);
+	 *  - an up/down move is left to the browser and changes nothing, so the page scrolls;
+	 *  - a tap goes to the nearest level circle, else to that point;
+	 *  - two fingers are left alone: pinch zoom works.
+	 * The <input type=range> stays for keyboards and screen readers. Without PointerEvent
+	 * nothing is switched on and the native slider works as before. */
+	function initSlide(range) {
+		if (!window.PointerEvent || !range.parentNode) { return; }
+		var band = range.closest('.tf-budget-track');
+		if (!band) {
+			band = document.createElement('span');
+			band.className = 'tf-slide';
+			range.parentNode.insertBefore(band, range);
+			band.appendChild(range);
+		}
+		band.classList.add('tf-slide-on');
+		var HALF = 11, NEAR = 22, drag = null, handled = 0;
+
+		function num(k, d) { var n = parseFloat(range[k]); return isNaN(n) ? d : n; }
+		function thumbX() {
+			var b = range.getBoundingClientRect(), mn = num('min', 0), mx = num('max', 100);
+			return b.left + HALF + (b.width - 2 * HALF) * (mx > mn ? (num('value', mn) - mn) / (mx - mn) : 0);
+		}
+		function moveTo(x) {
+			var b = range.getBoundingClientRect(), mn = num('min', 0), mx = num('max', 100), st = num('step', 1) || 1;
+			var p = Math.min(1, Math.max(0, (x - b.left - HALF) / Math.max(1, b.width - 2 * HALF)));
+			var before = range.value;
+			range.value = String(mn + Math.round((p * (mx - mn)) / st) * st);
+			if (range.value !== before) { range.dispatchEvent(new Event('input', { bubbles: true })); }
+		}
+		function changed() { range.dispatchEvent(new Event('change', { bubbles: true })); }
+		function start(id) {
+			drag.on = true;
+			try { band.setPointerCapture(id); } catch (e) {}
+		}
+		function tap(x) {
+			var best = null, dist = NEAR;
+			band.querySelectorAll('.tf-budget-mark').forEach(function (m) {
+				var b = m.getBoundingClientRect(), d = Math.abs(x - (b.left + b.width / 2));
+				if (d <= dist) { dist = d; best = m; }
+			});
+			if (best) { best.click(); } else { moveTo(x); changed(); }
+		}
+
+		band.addEventListener('pointerdown', function (e) {
+			if (drag || !e.isPrimary) { if (drag && drag.on) { changed(); } drag = null; return; } // a second finger: pinch
+			if (range.disabled || (e.pointerType === 'mouse' && e.button !== 0)) { return; }
+			var off = e.clientX - thumbX();
+			drag = { id: e.pointerId, x: e.clientX, y: e.clientY, off: Math.abs(off) <= NEAR ? off : 0, on: false };
+		});
+		band.addEventListener('pointermove', function (e) {
+			if (!drag || e.pointerId !== drag.id) { return; }
+			if (!drag.on) {
+				var dx = Math.abs(e.clientX - drag.x), dy = Math.abs(e.clientY - drag.y);
+				if (Math.max(dx, dy) < 4) { return; }
+				if (dy > dx && e.pointerType !== 'mouse') { drag = null; return; } // scrolling the page
+				start(e.pointerId);
+			}
+			moveTo(e.clientX - drag.off);
+		});
+		// Once it is a drag, keep the browser from turning a crooked one into a page scroll.
+		band.addEventListener('touchmove', function (e) {
+			if (drag && drag.on && e.touches.length === 1 && e.cancelable) { e.preventDefault(); }
+		}, { passive: false });
+		band.addEventListener('pointerup', function (e) {
+			if (!drag || e.pointerId !== drag.id) { return; }
+			var was = drag;
+			drag = null;
+			if (was.on) { changed(); } else { tap(e.clientX); }
+			handled = Date.now();
+			if (e.pointerType === 'mouse') { try { range.focus({ preventScroll: true }); } catch (err) {} }
+		});
+		band.addEventListener('pointercancel', function () {
+			if (drag && drag.on) { changed(); }
+			drag = null;
+		});
+		// The click a browser adds after a tap or drag we already handled. Clicks from a
+		// keyboard, a screen reader or tap() above come through.
+		band.addEventListener('click', function (e) {
+			if (e.isTrusted && Date.now() - handled < 700) { handled = 0; e.preventDefault(); e.stopPropagation(); }
+		}, true);
 	}
 
 	// Fire `form_visible` once, the first time the form scrolls into view.
@@ -528,6 +682,7 @@
 			fmt();
 			r.addEventListener('input', fmt);
 		});
+		form.querySelectorAll('.tf-range').forEach(initSlide);
 		// Single date field: apply earliest/latest bounds (days from today → actual dates).
 		form.querySelectorAll('input[type="date"][data-key]').forEach(function (d) {
 			var mn = parseInt(d.getAttribute('data-min-from-today'), 10);
@@ -565,6 +720,9 @@
 		}
 		form.addEventListener('input', onFirstInteract);
 		form.addEventListener('change', onFirstInteract);
+		['input', 'change', 'tf:countries'].forEach(function (name) {
+			form.addEventListener(name, function () { recheck(form); });
+		});
 
 		form.addEventListener('click', function (e) {
 			var next = e.target.closest('.tf-next');
@@ -574,13 +732,13 @@
 				var cur = next.closest('.tf-step');
 				var n = parseInt(next.getAttribute('data-step'), 10);
 				if (!validateStep(cur)) { return; }
-				pushStep(form, n);          // fire form_step on every progression
-				sendStep(form, n);
+				safely(function () { pushStep(form, n); });          // fire form_step on every progression
+				safely(function () { sendStep(form, n); });
 				// If this step is configured as the form_submission firing point
 				// (and it's NOT the last step — that path runs via the submit handler),
 				// fire form_submission + intent here. Marks the form so the final
 				// submit doesn't double-fire them.
-				maybeFireEarlySubmission(form, n);
+				safely(function () { maybeFireEarlySubmission(form, n); });
 				showStep(form, n + 1);
 			} else if (back) {
 				e.preventDefault();
@@ -594,13 +752,13 @@
 			var activeStep = form.querySelector('.tf-step.is-active') || form;
 			if (!validateStep(activeStep)) { return; }
 			var fields = collect(form);
-			updateUpd(form); // capture/push `upd` before the form_submission event
+			safely(function () { updateUpd(form); }); // capture/push `upd` before the form_submission event
 			// Fire the final form_step event (with final_step:true) right after the user
 			// completes the last step. Multistep only — regular forms have no concept of
 			// "step progression" so they keep their historical "no form_step" behaviour.
 			if (form.getAttribute('data-multistep') === '1') {
 				var totalSteps = parseInt(form.getAttribute('data-total-steps'), 10) || 0;
-				if (totalSteps > 0) { pushStep(form, totalSteps); }
+				if (totalSteps > 0) { safely(function () { pushStep(form, totalSteps); }); }
 			}
 			var btn = form.querySelector('.tf-submit');
 			if (btn) { btn.disabled = true; btn.classList.add('tf-loading'); }

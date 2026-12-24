@@ -32,6 +32,7 @@ class TD_Notes {
 				'Dropdown with separate label/value options, single or multi-select.',
 				'Email field can block free/personal domains — require a work email (HubSpot’s ~4.7k list).',
 				'Slider with min/max/step/default, value bubble or inline, prefix/suffix &amp; scale.',
+				'A step with something missing says so next to the button and scrolls to the first field.',
 				'Date field with earliest/latest bounds (days from today).',
 				'Per-step Next button text; per-type palette icons.',
 				'Sticky side-by-side live preview — renders the real form as you edit (toggleable, drag-resizable).',
