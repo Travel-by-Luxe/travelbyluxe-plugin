@@ -9,7 +9,7 @@ working rules are CLAUDE.md. This file is left out of the release ZIP.
 > 🔒 **This repo is public: never commit hostnames, IPs, usernames, paths to credential
 > files, or credentials. Keep them in `PROJECT.local.md`** (gitignored).
 
-**Current version:** 3.0.22
+**Current version:** 3.0.23
 
 For the long-form history of every upstream feature (2.x), read the upstream
 [PROJECT.md](https://github.com/terrific-digital/wordpress-plugin/blob/main/PROJECT.md) —
@@ -158,6 +158,8 @@ for the shortcode preset and rewritten client-side (`data-template`) when the co
 
 **Shortcode:** `[tbl_form id="N" country="Italy" countries="Italy,France" class="…"]`. The preset
 is validated against `tbl_destinations()` and lands on `data-preset-countries`.
+"Spain & Portugal" was one option until 3.0.23; as a preset it still works and ticks both
+(`tbl_country_aliases()`). Old submissions keep the old value.
 
 ---
 
