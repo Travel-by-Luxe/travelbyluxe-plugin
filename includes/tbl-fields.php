@@ -36,8 +36,11 @@ function tbl_destinations() {
 		'Croatia' => array( 'code' => 'HR', 'regions' => array(
 			'Dubrovnik & Dalmatian Coast', 'Split & Islands', 'Zagreb & Inland', 'Istria', 'Hvar & Brac',
 		) ),
-		'Spain & Portugal' => array( 'code' => 'ES-PT', 'regions' => array(
-			'Barcelona & Catalonia', 'Madrid & Central Spain', 'Andalusia', 'Seville & Granada', 'Basque Country', 'Lisbon & Porto', 'Algarve',
+		'Spain' => array( 'code' => 'ES', 'regions' => array(
+			'Barcelona & Catalonia', 'Madrid & Central Spain', 'Andalusia', 'Seville & Granada', 'Basque Country',
+		) ),
+		'Portugal' => array( 'code' => 'PT', 'regions' => array(
+			'Lisbon & Porto', 'Algarve',
 		) ),
 		'UK' => array( 'code' => 'GB', 'regions' => array(
 			'London & Southeast', 'Scottish Highlands', 'Cotswolds & Lake District',
@@ -77,11 +80,22 @@ function tbl_destinations_open_pills() {
 	) );
 }
 
+/**
+ * Names a page may still carry in its shortcode from before they were split, and
+ * what they stand for now ("Spain & Portugal" was one option until 3.0.23).
+ */
+function tbl_country_aliases() {
+	return array( 'Spain & Portugal' => array( 'Spain', 'Portugal' ) );
+}
+
 /** Only the country names tbl_destinations() knows, in catalogue order. */
 function tbl_valid_countries( $names ) {
 	$data  = tbl_destinations();
 	$names = is_array( $names ) ? $names : explode( ',', (string) $names );
 	$names = array_map( 'trim', $names );
+	foreach ( tbl_country_aliases() as $old => $new ) {
+		if ( in_array( $old, $names, true ) ) { $names = array_merge( $names, $new ); }
+	}
 	$out   = array();
 	foreach ( $data['order'] as $name ) {
 		if ( in_array( $name, $names, true ) ) { $out[] = $name; }
@@ -89,7 +103,7 @@ function tbl_valid_countries( $names ) {
 	return $out;
 }
 
-/** "Italy" · "Italy & France" · "Italy, France & Spain & Portugal". */
+/** "Italy" · "Italy & France" · "Italy, France & Spain". */
 function tbl_format_country_list( $names ) {
 	$names = array_values( array_filter( (array) $names ) );
 	$n     = count( $names );
@@ -248,11 +262,18 @@ function tbl_budget_tiers() {
 				array( "Money-can't-buy access", array( 'Lunch with a winemaking family on their island estate.', 'A stone palace opened by the family who lives there.' ) ),
 				array( 'Make Croatia your own', array( 'A villa on the coast, staffed and yours alone.', 'A Michelin-starred chef, cooking in your kitchen.', 'A crewed yacht along the coast for the week.' ) ),
 			),
-			'Spain & Portugal' => array(
+			'Spain' => array(
 				array( 'Private touring, beautifully done', array( 'Your own guide and your own driver, throughout.', 'Hotels chosen for you, every detail confirmed.' ) ),
-				array( 'A step up', array( 'Wake to the Alhambra from your own terrace suite.', 'A private cellar tasting in the Douro or Rioja.' ) ),
-				array( 'Signature experiences', array( 'Take the wheel of a supercar on the Andalusian coast.', 'Up the Douro by private boat, lunch on board.', 'Skip the road. Arrive by helicopter.' ) ),
+				array( 'A step up', array( 'Wake to the Alhambra from your own terrace suite.', 'A private cellar tasting in Rioja.' ) ),
+				array( 'Signature experiences', array( 'Take the wheel of a supercar on the Andalusian coast.', 'Rise over the countryside by balloon at dawn.', 'Skip the road. Arrive by helicopter.' ) ),
 				array( "Money-can't-buy access", array( 'A private flamenco performance, staged for you alone.', 'Dinner at a family estate few visitors ever see.' ) ),
+				array( 'Make it your own', array( 'A villa or a castle that is yours for the stay.', 'A Michelin-starred chef, cooking in your kitchen.', 'City to city by private jet.' ) ),
+			),
+			'Portugal' => array(
+				array( 'Private touring, beautifully done', array( 'Your own guide and your own driver, throughout.', 'Hotels chosen for you, every detail confirmed.' ) ),
+				array( 'A step up', array( 'Wake to the view from your own balcony suite.', 'A private cellar tasting in the Douro.' ) ),
+				array( 'Signature experiences', array( 'Take the wheel of a supercar on the open road.', 'Up the Douro by private boat, lunch on board.', 'Skip the road. Arrive by helicopter.' ) ),
+				array( "Money-can't-buy access", array( 'Landmarks and galleries opened for you alone.', 'Dinner at a family estate few visitors ever see.' ) ),
 				array( 'Make it your own', array( 'A quinta in the Douro, staffed and yours alone.', 'A Michelin-starred chef, cooking in your kitchen.', 'City to city by private jet.' ) ),
 			),
 			'UK' => array(
